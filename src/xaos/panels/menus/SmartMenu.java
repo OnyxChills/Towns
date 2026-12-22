@@ -50,8 +50,6 @@ public class SmartMenu implements Externalizable {
 
     private static final long serialVersionUID = -2274612491197616852L;
 
-    private static Tile RED_TILE = new Tile("ui_red"); //$NON-NLS-1$
-
     public final static int TYPE_NO_TYPE = -1;
     public final static int TYPE_TEXT = 0;
     public final static int TYPE_MENU = 1;
@@ -285,85 +283,6 @@ public class SmartMenu implements Externalizable {
 
     public ArrayList<ColorGL> getPrerequisitesColor() {
         return prerequisitesColor;
-    }
-
-    public void render(int x, int y, int width, int height, boolean isContext) {
-        if (!isTrasparency()) {
-            GL11.glColor4f(1, 1, 1, 1);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, UIPanel.tileTooltipBackground.getTextureID());
-            UtilsGL.glBegin(GL11.GL_QUADS);
-            UtilsGL.drawTexture(x, y, x + width, y + height, UIPanel.tileTooltipBackground.getTileSetTexX0(), UIPanel.tileTooltipBackground.getTileSetTexY0(), UIPanel.tileTooltipBackground.getTileSetTexX1(), UIPanel.tileTooltipBackground.getTileSetTexY1());
-            UtilsGL.glEnd();
-        }
-
-        // Rectángulito rojo en el item marcado (excepto TYPE_TEXT)
-        int iY;
-        int mouseX = UtilsGL.getMouseX();
-        int mouseY = UtilsGL.getMouseY();
-        int itemIndex = -1;
-        if (isContext) {
-            if (mouseX >= x && mouseX < (x + width) && mouseY >= y && mouseY < (y + getItems().size() * UtilFont.MAX_HEIGHT)) {
-                itemIndex = (mouseY - y) / UtilFont.MAX_HEIGHT;
-                if (getItems().get(itemIndex).getType() != TYPE_TEXT) {
-                    iY = y + itemIndex * UtilFont.MAX_HEIGHT + 1;
-                    GL11.glBindTexture(GL11.GL_TEXTURE_2D, RED_TILE.getTextureID());
-                    GL11.glColor3f(1, 0, 0);
-                    UtilsGL.glBegin(GL11.GL_QUADS);
-                    UtilsGL.drawTexture(x, iY, x + width, iY + UtilFont.MAX_HEIGHT, RED_TILE.getTileSetTexX0(), RED_TILE.getTileSetTexY0(), RED_TILE.getTileSetTexX1(), RED_TILE.getTileSetTexY1());
-                    UtilsGL.glEnd();
-                }
-            }
-        }
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-
-        // Menú
-        UtilsGL.glBegin(GL11.GL_QUADS);
-        String sTexto;
-        SmartMenu item;
-        for (int i = 0; i < getItems().size(); i++) {
-            item = getItems().get(i);
-            iY = y + (i * UtilFont.MAX_HEIGHT) + 1;
-            if (item.isDynamic()) {
-                sTexto = Utils.getDynamicString(item.getName());
-            } else {
-                sTexto = item.getName();
-            }
-
-            if (item.getBorderColor() != null) {
-                UtilsGL.drawString(sTexto, x, iY - 1, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x + 1, iY - 1, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x + 2, iY - 1, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x, iY, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x + 2, iY, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x, iY + 1, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x + 1, iY + 1, item.getBorderColor());
-                UtilsGL.drawString(sTexto, x + 2, iY + 1, item.getBorderColor());
-
-                if (item.getParent() != null) {
-                    UtilsGL.drawString(sTexto, x + 1, iY, COLORGL_SUBMENU);
-                } else {
-                    UtilsGL.drawString(sTexto, x + 1, iY, item.getColor());
-                }
-            } else {
-                if (item.getParent() != null) {
-                    UtilsGL.drawString(sTexto, x, iY, COLORGL_SUBMENU);
-                } else {
-                    UtilsGL.drawString(sTexto, x, iY, item.getColor());
-                }
-            }
-
-        }
-        UtilsGL.glEnd();
-
-        // Tooltip
-        if (itemIndex != -1) {
-            SmartMenu menuItem = getItems().get(itemIndex);
-            if (menuItem.getPrerequisites() != null && menuItem.getPrerequisites().size() > 0) {
-                MainPanel.renderMessages(mouseX, mouseY + Tile.TERRAIN_ICON_HEIGHT / 2, UtilsGL.getWidth(), UtilsGL.getHeight(), Tile.TERRAIN_ICON_WIDTH / 2, menuItem.getPrerequisites(), menuItem.getPrerequisitesColor());
-            }
-        }
     }
 
     /**
@@ -921,20 +840,7 @@ public class SmartMenu implements Externalizable {
      * devuelve dicho submenú En el segundo caso ejecuta la acción
      * correspondiente y se devuelve él mismo
      *
-     * @param x X Relativa al menú
-     * @param y Y relativa al menú
-     * @return
-     */
-    public SmartMenu mousePressed(int x, int y) {
-        // Miramos donde ha clicado
-        if (y < 0) {
-            return this;
-        }
-        return itemPressed(y / UtilFont.MAX_HEIGHT);
-    }
-
-    /**
-     * Does what mousePressed does, for the item at a position in the list
+     * @param iMenuIndex position of the item in the list
      */
     public SmartMenu itemPressed(int iMenuIndex) {
         if (iMenuIndex < 0 || iMenuIndex >= getItems().size()) {
@@ -986,7 +892,7 @@ public class SmartMenu implements Externalizable {
         for (int i = 0; i < parts; i++) {
             SmartMenu sm;
             if (i > 0) {
-                String sName = menu.isTrasparency() ? "(" + i + " / " + parts + ") ---->" : (i + 1) + " / " + parts; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                String sName = (i + 1) + " / " + parts; //$NON-NLS-1$
                 sm = new SmartMenu(TYPE_MENU, sName, menu.getParent(), null, null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             } else {
                 sm = new SmartMenu(menu.getType(), menu.getName(), menu.getParent(), menu.getCommand(), menu.getParameter(), menu.getParameter2(), menu.getDirectCoordinates(), menu.getColor().toColor());

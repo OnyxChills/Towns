@@ -8,13 +8,13 @@ import xaos.panels.MainPanel;
 import xaos.tiles.Tile;
 import xaos.utils.ColorGL;
 import xaos.utils.Messages;
+import xaos.utils.PanelStyle;
 import xaos.utils.UtilFont;
 import xaos.utils.Utils;
 import xaos.utils.UtilsGL;
 
 /**
- * A menu that opens over the map. Menus with a transparent background, the ones
- * of the main menu, are plain lists of text. The rest are drawn as a panel.
+ * A menu that opens over the map, or the main menu
  */
 public class ContextMenu {
 
@@ -28,17 +28,8 @@ public class ContextMenu {
     private static final int VALUE_GAP = 24;
     private static final int ARROW_WIDTH = 4;
     private static final int MIN_WIDTH = 120;
-    private static final int PAUSE_MENU_MIN_WIDTH = 240;
+    private static final int CENTERED_MIN_WIDTH = 240;
 
-    private static final ColorGL COLOR_BACKGROUND = new ColorGL(0.11f, 0.10f, 0.09f);
-    private static final ColorGL COLOR_BORDER = new ColorGL(0.55f, 0.45f, 0.30f);
-    private static final ColorGL COLOR_HOVER = new ColorGL(0.85f, 0.66f, 0.36f);
-    private static final ColorGL COLOR_TITLE = new ColorGL(0.93f, 0.78f, 0.50f);
-    private static final ColorGL COLOR_TEXT = new ColorGL(0.94f, 0.91f, 0.85f);
-    private static final ColorGL COLOR_INFO = new ColorGL(0.68f, 0.64f, 0.58f);
-    private static final ColorGL COLOR_GOOD = new ColorGL(0.60f, 0.82f, 0.45f);
-    private static final ColorGL COLOR_WARNING = new ColorGL(0.95f, 0.62f, 0.32f);
-    private static final ColorGL COLOR_BAD = new ColorGL(0.94f, 0.42f, 0.36f);
 
     private int x;
     private int y;
@@ -47,6 +38,8 @@ public class ContextMenu {
 
     private SmartMenu smartMenu;
     private boolean pauseMenu;
+    /** Where a menu in the middle of the window starts, or -1 */
+    private int top = -1;
 
     public int getHeight() {
         return height;
@@ -98,16 +91,20 @@ public class ContextMenu {
         this.pauseMenu = pauseMenu;
     }
 
+    /**
+     * Keeps the menu in the middle of the window, from left to right
+     *
+     * @param top Y to start at, if there is enough space
+     */
+    public void setTop(int top) {
+        this.top = top;
+    }
+
     public boolean isPauseMenu() {
         return pauseMenu;
     }
 
     public void render() {
-        if (smartMenu.isTrasparency()) {
-            smartMenu.render(getX(), getY(), getWidth(), getHeight(), true);
-            return;
-        }
-
         if (isPauseMenu()) {
             UtilsGL.fillRect(0, 0, UtilsGL.getWidth(), UtilsGL.getHeight(), ColorGL.BLACK, 0.45f);
         }
@@ -124,17 +121,17 @@ public class ContextMenu {
             int iHeight = getRowHeight(i);
             if (iHeight == SEPARATOR_HEIGHT) {
                 int iLine = iY + iHeight / 2;
-                UtilsGL.fillRect(x + PADDING + ROW_MARGIN, iLine, x + width - PADDING - ROW_MARGIN, iLine + 1, COLOR_BORDER, 0.45f);
+                UtilsGL.fillRect(x + PADDING + ROW_MARGIN, iLine, x + width - PADDING - ROW_MARGIN, iLine + 1, PanelStyle.COLOR_BORDER, 0.45f);
             } else if (iHeight > 0) {
                 if (i == iHovered && item.getType() != SmartMenu.TYPE_TEXT) {
-                    UtilsGL.fillRect(x + PADDING, iY, x + width - PADDING, iY + iHeight, COLOR_HOVER, 0.25f);
-                    UtilsGL.fillRect(x + PADDING, iY, x + PADDING + 2, iY + iHeight, COLOR_HOVER, 1);
+                    UtilsGL.fillRect(x + PADDING, iY, x + width - PADDING, iY + iHeight, PanelStyle.COLOR_HOVER, 0.25f);
+                    UtilsGL.fillRect(x + PADDING, iY, x + PADDING + 2, iY + iHeight, PanelStyle.COLOR_HOVER, 1);
                 }
                 if (item.getType() == SmartMenu.TYPE_MENU) {
                     int iArrowX = x + width - PADDING - ROW_MARGIN - ARROW_WIDTH;
                     int iMiddle = iY + iHeight / 2;
                     for (int j = 0; j < ARROW_WIDTH; j++) {
-                        UtilsGL.fillRect(iArrowX + j, iMiddle - ARROW_WIDTH + j, iArrowX + j + 1, iMiddle + ARROW_WIDTH - j, COLOR_TITLE, 1);
+                        UtilsGL.fillRect(iArrowX + j, iMiddle - ARROW_WIDTH + j, iArrowX + j + 1, iMiddle + ARROW_WIDTH - j, PanelStyle.COLOR_TITLE, 1);
                     }
                 }
             }
@@ -146,16 +143,16 @@ public class ContextMenu {
         GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
         UtilsGL.glBegin(GL11.GL_QUADS);
         if (hasTitle()) {
-            UtilsGL.drawString(getLabel(smartMenu), x + PADDING + ROW_MARGIN, y + PADDING + (TITLE_HEIGHT - UtilFont.MAX_HEIGHT) / 2 - 2, COLOR_TITLE);
+            UtilsGL.drawString(getLabel(smartMenu), x + PADDING + ROW_MARGIN, y + PADDING + (TITLE_HEIGHT - UtilFont.MAX_HEIGHT) / 2 - 2, PanelStyle.COLOR_TITLE);
         }
         iY = y + getTop();
         for (int i = 0; i < smartMenu.getItems().size(); i++) {
             SmartMenu item = smartMenu.getItems().get(i);
-            if (!isSeparator(item)) {
+            if (getRowHeight(i) == ROW_HEIGHT) {
                 int iTextY = iY + (ROW_HEIGHT - UtilFont.MAX_HEIGHT) / 2;
                 UtilsGL.drawString(getLabel(item), x + PADDING + ROW_MARGIN, iTextY, getTextColor(item));
                 String sValue = getValue(item);
-                UtilsGL.drawString(sValue, x + width - PADDING - ROW_MARGIN - UtilFont.getWidth(sValue), iTextY, sValue.equals(Messages.getString("Utils.5")) ? COLOR_INFO : COLOR_TITLE); //$NON-NLS-1$
+                UtilsGL.drawString(sValue, x + width - PADDING - ROW_MARGIN - UtilFont.getWidth(sValue), iTextY, sValue.equals(Messages.getString("Utils.5")) ? PanelStyle.COLOR_INFO : PanelStyle.COLOR_TITLE); //$NON-NLS-1$
             }
             iY += getRowHeight(i);
         }
@@ -169,29 +166,11 @@ public class ContextMenu {
         }
     }
 
-    /**
-     * Shadow, border and background, with the corners cut
-     */
     private void renderPanel() {
-        int x1 = x + width;
-        int y1 = y + height;
-        UtilsGL.fillRect(x + 3, y1, x1 + 3, y1 + 3, ColorGL.BLACK, 0.35f);
-        UtilsGL.fillRect(x1, y + 3, x1 + 3, y1, ColorGL.BLACK, 0.35f);
-
-        UtilsGL.fillRect(x + 1, y + 1, x1 - 1, y1 - 1, COLOR_BACKGROUND, 0.95f);
-        UtilsGL.fillRect(x + 2, y, x1 - 2, y + 1, COLOR_BORDER, 1);
-        UtilsGL.fillRect(x + 2, y1 - 1, x1 - 2, y1, COLOR_BORDER, 1);
-        UtilsGL.fillRect(x, y + 2, x + 1, y1 - 2, COLOR_BORDER, 1);
-        UtilsGL.fillRect(x1 - 1, y + 2, x1, y1 - 2, COLOR_BORDER, 1);
-        // Corners
-        UtilsGL.fillRect(x + 1, y + 1, x + 2, y + 2, COLOR_BORDER, 1);
-        UtilsGL.fillRect(x1 - 2, y + 1, x1 - 1, y + 2, COLOR_BORDER, 1);
-        UtilsGL.fillRect(x + 1, y1 - 2, x + 2, y1 - 1, COLOR_BORDER, 1);
-        UtilsGL.fillRect(x1 - 2, y1 - 2, x1 - 1, y1 - 1, COLOR_BORDER, 1);
-
+        PanelStyle.renderPanel(x, y, width, height);
         if (hasTitle()) {
             int iLine = y + PADDING + TITLE_HEIGHT - 4;
-            UtilsGL.fillRect(x + PADDING, iLine, x1 - PADDING, iLine + 1, COLOR_BORDER, 1);
+            UtilsGL.fillRect(x + PADDING, iLine, x + width - PADDING, iLine + 1, PanelStyle.COLOR_BORDER, 1);
         }
     }
 
@@ -211,13 +190,16 @@ public class ContextMenu {
     }
 
     /**
-     * Separators are only shown between two rows, and never twice in a row
+     * Separators are only shown between two rows, and never twice in a row. Some
+     * menus start with their own name, which is already in the title
      */
     private int getRowHeight(int index) {
-        if (!isSeparator(smartMenu.getItems().get(index))) {
-            return ROW_HEIGHT;
+        SmartMenu item = smartMenu.getItems().get(index);
+        if (!isSeparator(item)) {
+            boolean bIsTitle = index == 0 && item.getType() == SmartMenu.TYPE_TEXT && item.getName().equals(smartMenu.getName());
+            return bIsTitle ? 0 : ROW_HEIGHT;
         }
-        if (index == 0 || isSeparator(smartMenu.getItems().get(index - 1))) {
+        if (index == 0 || getRowHeight(index - 1) != ROW_HEIGHT) {
             return 0;
         }
         for (int i = index + 1; i < smartMenu.getItems().size(); i++) {
@@ -287,33 +269,16 @@ public class ContextMenu {
      * Softer versions of the colors that the game gives to the items
      */
     private ColorGL getTextColor(SmartMenu item) {
-        ColorGL color = item.getColor();
-        if (color == null || isSameColor(color, ColorGL.WHITE) || (color.r == 1 && color.g == 1 && color.b == 1)) {
+        ColorGL color = PanelStyle.soften(item.getColor());
+        if (color == PanelStyle.COLOR_TEXT) {
             boolean bInfo = item.getType() == SmartMenu.TYPE_TEXT || CommandPanel.COMMAND_BACK.equals(item.getCommand()) || (!isPauseMenu() && CommandPanel.COMMAND_CLOSE_CONTEXT.equals(item.getCommand()));
-            return bInfo ? COLOR_INFO : COLOR_TEXT;
-        }
-        if (isSameColor(color, ColorGL.GREEN)) {
-            return COLOR_GOOD;
-        }
-        if (isSameColor(color, ColorGL.ORANGE)) {
-            return COLOR_WARNING;
-        }
-        if (isSameColor(color, ColorGL.RED)) {
-            return COLOR_BAD;
+            return bInfo ? PanelStyle.COLOR_INFO : color;
         }
         return color;
     }
 
-    private static boolean isSameColor(ColorGL color, ColorGL other) {
-        return color.r == other.r && color.g == other.g && color.b == other.b;
-    }
-
     public void mousePressed(int x, int y) {
-        if (smartMenu.isTrasparency()) {
-            setSmartMenu(smartMenu.mousePressed(x, y));
-        } else {
-            setSmartMenu(smartMenu.itemPressed(getItemAt(x, y)));
-        }
+        setSmartMenu(smartMenu.itemPressed(getItemAt(x, y)));
     }
 
     public void resize() {
@@ -321,14 +286,6 @@ public class ContextMenu {
             return;
         }
 
-        if (smartMenu.isTrasparency()) {
-            resizeList();
-        } else {
-            resizePanel();
-        }
-    }
-
-    private void resizePanel() {
         int iMaxHeight = MainPanel.renderHeight - 4 * UtilFont.MAX_HEIGHT;
         if (getPanelHeight() > iMaxHeight) {
             // Too long, so it's split in pages. Each one also has a separator and the link to the next
@@ -336,7 +293,7 @@ public class ContextMenu {
             smartMenu = SmartMenu.split(smartMenu, smartMenu.getItems().size() / iRows + 1);
         }
 
-        int iWidth = isPauseMenu() ? PAUSE_MENU_MIN_WIDTH : MIN_WIDTH;
+        int iWidth = isPauseMenu() || top != -1 ? CENTERED_MIN_WIDTH : MIN_WIDTH;
         if (hasTitle()) {
             iWidth = Math.max(iWidth, UtilFont.getWidth(getLabel(smartMenu)));
         }
@@ -358,6 +315,9 @@ public class ContextMenu {
         if (isPauseMenu()) {
             setX((UtilsGL.getWidth() - getWidth()) / 2);
             setY((UtilsGL.getHeight() - getHeight()) / 2);
+        } else if (top != -1) {
+            setX((UtilsGL.getWidth() - getWidth()) / 2);
+            setY(top);
         }
         keepInWindow();
     }
@@ -365,37 +325,5 @@ public class ContextMenu {
     private void keepInWindow() {
         setX(Math.max(0, Math.min(getX(), UtilsGL.getWidth() - getWidth())));
         setY(Math.max(0, Math.min(getY(), UtilsGL.getHeight() - getHeight())));
-    }
-
-    private void resizeList() {
-        int iHeight = (smartMenu.getItems().size() * UtilFont.MAX_HEIGHT) + 2; // +2 para el borde
-        if (iHeight >= (MainPanel.renderHeight - 4 * UtilFont.MAX_HEIGHT)) {
-            // Demasiado grande, lo dividimos
-            int iParts = 1 + (iHeight / (MainPanel.renderHeight - 4 * UtilFont.MAX_HEIGHT));
-            // Hay que añadir 2 items por cada menu (blanco y forward), así que lo tenemos en cuenta
-            if (iParts > 1) {
-                int newItemsSize = (iParts - 1) * (3 * UtilFont.MAX_HEIGHT);
-                iParts = 1 + ((iHeight + newItemsSize) / (MainPanel.renderHeight - 4 * UtilFont.MAX_HEIGHT));
-            }
-            this.smartMenu = SmartMenu.split(this.smartMenu, iParts);
-            iHeight = (this.smartMenu.getItems().size() * UtilFont.MAX_HEIGHT) + 2; // +2 para el borde
-        }
-
-        // Modificamos alto y ancho
-        int iMaxWidth = 1, iWidth;
-        for (int i = 0; i < smartMenu.getItems().size(); i++) {
-            SmartMenu item = smartMenu.getItems().get(i);
-            if (item.getName() != null) {
-                iWidth = UtilFont.getWidth(item.isDynamic() ? Utils.getDynamicString(item.getName()) : item.getName());
-                if (iMaxWidth < iWidth) {
-                    iMaxWidth = iWidth;
-                }
-            }
-        }
-
-        setWidth(iMaxWidth + 2); // +2 para el borde
-        setHeight(iHeight);
-
-        keepInWindow();
     }
 }
