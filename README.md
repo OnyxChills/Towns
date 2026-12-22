@@ -29,7 +29,7 @@ Elsewhere, `windowsZip` needs an unpacked Windows JDK of the same version: `-Pwi
 
 If Steam is not in its usual place, add `-Dtowns.steamFolder=<folder>`. Add `-Dtowns.debug=true` for the developer overlay and test commands. Saves are kept in `Towns Revived` in your home folder, apart from those of the Steam version.
 
-The interface and map grow with the screen. To pick a size yourself, use Options > Graphics > Interface size.
+The interface and map grow with the screen. To pick a size yourself, use Options > Graphics > Interface size. Ctrl + mouse wheel, Page Up and Page Down zoom the map.
 
 
 # Code License

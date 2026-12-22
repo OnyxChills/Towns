@@ -77,8 +77,8 @@ public final class MiniMapPanel {
         // Calculamos el tamaño del cuadrado amarillo teniendo en cuenta el tamaño del mainpanel y del minimapa
         int iSquareX = (pointView.x + pointView.y - (World.MAP_WIDTH - World.MAP_HEIGHT) / 2) / 2;
         int iSquareY = (pointView.y - pointView.x + (World.MAP_WIDTH + World.MAP_HEIGHT) / 2) / 2;
-        int iSquareWidth = ((MainPanel.renderWidth / Tile.TERRAIN_ICON_WIDTH) * renderWidth) / World.MAP_WIDTH;
-        int iSquareHeight = ((MainPanel.renderHeight / Tile.TERRAIN_ICON_HEIGHT) * renderHeight) / World.MAP_HEIGHT;
+        int iSquareWidth = ((MainPanel.mapWidth / Tile.TERRAIN_ICON_WIDTH) * renderWidth) / World.MAP_WIDTH;
+        int iSquareHeight = ((MainPanel.mapHeight / Tile.TERRAIN_ICON_HEIGHT) * renderHeight) / World.MAP_HEIGHT;
 
         // Lo pasamos al tamaño que toca
         iSquareX = (iSquareX * renderWidth) / World.MAP_WIDTH;

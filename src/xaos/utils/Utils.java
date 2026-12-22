@@ -29,6 +29,7 @@ import xaos.data.BuryData;
 import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.MessagesPanel;
+import xaos.panels.MainPanel;
 import xaos.property.MainProperties;
 import xaos.property.PropertyFile;
 import xaos.stockpiles.Stockpile;
@@ -1777,6 +1778,7 @@ public final class Utils {
             pw.setProperty(MainProperties.WINDOW_WIDTH, UtilsGL.getLastWindowWidth());
             pw.setProperty(MainProperties.WINDOW_HEIGHT, UtilsGL.getLastWindowHeight());
             pw.setProperty(MainProperties.UI_SCALE, UiScale.getSetting());
+            pw.setProperty(MainProperties.MAP_ZOOM, MainPanel.getZoom());
             pw.setProperty(MainProperties.FULLSCREEN, UtilsGL.isFullScreen());
             pw.setProperty(MainProperties.MUSIC, Game.isMusicON());
             pw.setProperty(MainProperties.VOLUME_MUSIC, Game.getVolumeMusic());

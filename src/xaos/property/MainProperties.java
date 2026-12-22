@@ -21,6 +21,7 @@ public class MainProperties {
     public static Property<Integer> WINDOW_WIDTH = new Property<Integer>(PropertyFile.PROPERTY_FILE_MAIN, "WINDOW_WIDTH", IntegerPropertyWrapper.INSTANCE);
     public static Property<Integer> WINDOW_HEIGHT = new Property<Integer>(PropertyFile.PROPERTY_FILE_MAIN, "WINDOW_HEIGHT", IntegerPropertyWrapper.INSTANCE);
     public static Property<Integer> UI_SCALE = new Property<Integer>(PropertyFile.PROPERTY_FILE_MAIN, "UI_SCALE", IntegerPropertyWrapper.INSTANCE);
+    public static Property<Integer> MAP_ZOOM = new Property<Integer>(PropertyFile.PROPERTY_FILE_MAIN, "MAP_ZOOM", IntegerPropertyWrapper.INSTANCE);
     public static Property<Boolean> FULLSCREEN = new Property<Boolean>(PropertyFile.PROPERTY_FILE_MAIN, "FULLSCREEN", BooleanPropertyWrapper.INSTANCE);
 
     public static Property<Boolean> MUSIC = new Property<Boolean>(PropertyFile.PROPERTY_FILE_MAIN, "MUSIC", BooleanPropertyWrapper.INSTANCE);
