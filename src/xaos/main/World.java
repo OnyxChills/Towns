@@ -259,7 +259,7 @@ public final class World implements Externalizable {
 		}
 		Game.getPanelMainMenu ().setLoadingText (Messages.getString ("World.8")); //$NON-NLS-1$
 
-		generateCitizens ();
+		Point3DShort startingPoint = generateCitizens ();
 		if (TownsProperties.DEBUG_MODE) {
 			sLog += (System.currentTimeMillis () - lTime) + "ms)"; //$NON-NLS-1$
 			Log.log (Log.LEVEL_DEBUG, sLog, getClass ().toString ());
@@ -290,7 +290,7 @@ public final class World implements Externalizable {
 		}
 
 		Game.getPanelMainMenu ().setLoadingText (Messages.getString ("World.11")); //$NON-NLS-1$
-		LivingEntityGenerator.generateLivingEntities (cells, sCampaignID, sMissionID);
+		LivingEntityGenerator.generateLivingEntities (cells, sCampaignID, sMissionID, startingPoint);
 		if (TownsProperties.DEBUG_MODE) {
 			sLog += (System.currentTimeMillis () - lTime) + "ms)"; //$NON-NLS-1$
 			Log.log (Log.LEVEL_DEBUG, sLog, getClass ().toString ());
@@ -1412,8 +1412,10 @@ public final class World implements Externalizable {
 
 	/**
 	 * Genera aldeanos en un punto de partida común
+	 *
+	 * @return the starting point, or null if there is none
 	 */
-	private void generateCitizens () {
+	private Point3DShort generateCitizens () {
 		citizenIDs.clear ();
 		soldierIDs.clear ();
 		citizenGroups.clear ();
@@ -1450,13 +1452,14 @@ public final class World implements Externalizable {
 		if (trys == 0 || p3d == null) {
 			// No hemos encontrado punto de inicio, no metemos aldeanos
 			Log.log (Log.LEVEL_ERROR, Messages.getString ("World.4"), getClass ().toString ()); //$NON-NLS-1$
-			return;
+			return null;
 		}
 
 		// Tenemos el punto de inicio, creamos aldeanos
 		for (int i = 0; i < MapGenerator.NUM_CITIZENS; i++) {
 			addNewLiving (null, LivingEntity.TYPE_CITIZEN, true, p3d.x, p3d.y, p3d.z);
 		}
+		return p3d;
 	}
 
 

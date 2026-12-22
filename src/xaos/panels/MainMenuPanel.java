@@ -280,6 +280,7 @@ public final class MainMenuPanel implements Runnable {
         page.addItem(name);
         if (!campaign.isTutorial()) {
             OptionsMenu.addRaidDifficulty(page);
+            page.addItem(createText(Messages.getString("OptionsMenu.15"))); //$NON-NLS-1$
             if (Game.isAllowBury()) {
                 buriedTowns = Math.min(buriedTowns, Game.getServerNames().size() + BURIED_TOWNS_LOCAL);
                 OptionsMenu.add(page, "OptionsMenu.3", MenuControl.choice(() -> Game.getServerNames().size() + BURIED_TOWNS_LOCAL, () -> buriedTowns, value -> buriedTowns = value, MainMenuPanel::getBuriedTownsText)); //$NON-NLS-1$
