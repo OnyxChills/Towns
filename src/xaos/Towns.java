@@ -21,6 +21,9 @@ import xaos.property.Property;
 
 public final class Towns {
 
+    // Folder that holds the user's ".towns" folder, the home folder by default
+    public static final String USER_HOME_PROPERTY = "towns.userHome"; //$NON-NLS-1$
+
     // Properties in ini files
     public static Properties propertiesMain;
     public static Properties propertiesGraphics;

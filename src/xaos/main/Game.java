@@ -188,7 +188,7 @@ public final class Game {
 		if (sUserFolder != null && sUserFolder.length () > 0) {
 			fUserFolder = Utils.createUserFolder (sUserFolder);
 		} else {
-			fUserFolder = Utils.createUserFolder (System.getProperty ("user.home")); //$NON-NLS-1$
+			fUserFolder = Utils.createUserFolder (System.getProperty (Towns.USER_HOME_PROPERTY, System.getProperty ("user.home"))); //$NON-NLS-1$
 		}
 		if (fUserFolder == null) {
 			Log.log (Log.LEVEL_ERROR, Messages.getString ("Game.7"), getClass ().toString ()); //$NON-NLS-1$
@@ -442,7 +442,7 @@ public final class Game {
 		// Terrain slopes
 		Terrain.changeSlopes (cells);
 
-		long lTime;
+		long lTime = 0;
 		String sLog = null;
 
 		// Aquí mismo borro los alphas

@@ -241,7 +241,7 @@ public class MapGenerator extends Generator {
 			}
 		}
 
-		long lTime;
+		long lTime = 0;
 		// Ya tenemos todo inicializado, procedemos a recorrer el generator y ir haciendo las cosas
 		for (int i = 0; i < generator.getList ().size (); i++) {
 			item = generator.getList ().get (i);

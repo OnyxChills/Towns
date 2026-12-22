@@ -227,7 +227,7 @@ public final class World implements Externalizable {
 
 	public void generateAll (String sCampaignID, String sMissionID) {
 		String sLog = null;
-		long lTime;
+		long lTime = 0;
 
 		if (TownsProperties.DEBUG_MODE) {
 			sLog = Messages.getString ("World.14") + " ("; //$NON-NLS-1$ //$NON-NLS-2$

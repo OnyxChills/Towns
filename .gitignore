@@ -1,0 +1,8 @@
+.gradle/
+build/
+error.log
+
+# Original Towns art, font and audio: never commit these
+src/data/graphics/
+src/data/fonts/
+src/data/audio/
