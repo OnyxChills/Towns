@@ -23,6 +23,7 @@ import xaos.events.EventManagerItem;
 import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
+import xaos.panels.menus.OptionsMenu;
 import xaos.panels.menus.SmartMenu;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
@@ -42,7 +43,6 @@ import xaos.utils.Date;
 import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3D;
-import xaos.utils.UiScale;
 import xaos.utils.Utils;
 import xaos.utils.UtilsAL;
 import xaos.utils.UtilsGL;
@@ -54,29 +54,10 @@ public final class CommandPanel {
     // MAIN MENU
     public static String COMMAND_MM_NEWGAME = "NEWGAME"; //$NON-NLS-1$
     public static String COMMAND_MM_NEWGAME_SET_SAVE_NAME = "NEWGAMESETSAVENAME"; //$NON-NLS-1$
-    public static String COMMAND_MM_NEWGAME_SET_SAVE_NAME_NO_BURY = "NEWGAMESETSAVENAMENB"; //$NON-NLS-1$
     public static String COMMAND_MM_CONTINUEGAME = "CONTINUEGAME"; //$NON-NLS-1$
     public static String COMMAND_MM_DELETEGAME = "DELETEGAME"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_MUSIC = "SWITCHMUSIC"; //$NON-NLS-1$
-    public static String COMMAND_MM_ADD_MUSIC_VOLUME = "ADDMVOL"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_FX = "SWITCHFX"; //$NON-NLS-1$
-    public static String COMMAND_MM_ADD_FX_VOLUME = "ADDFVOL"; //$NON-NLS-1$
-    public static String COMMAND_MM_TOGGLE_FULL_SCREEN = "TOGGLEFULLSCREEN"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_MOUSE_SCROLL = "SWITCHMOUSESCROLL"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_MOUSE_SCROLL_EARS = "SWITCHMOUSESCROLLEARS"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_MOUSE_2D_CUBES = "SWITCHMOUSE2DCUBES"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_DISABLE_ITEMS = "SWITCHDISABLEITEMS"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_DISABLE_GODS = "SWITCHDISABLEGODS"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_PAUSE = "SWITCHPAUSE"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_AUTOSAVE_DAYS = "SWITCHAUTOSAVE"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_SIEGES = "SWITCHSIEGES"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_SIEGE_PAUSE = "SWITCHSIEGEPAUSE"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_CARAVAN_PAUSE = "SWITCHCARPAUSE"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_BURY = "SWITCHBURY"; //$NON-NLS-1$
     public static String COMMAND_MM_DELETE_ERROR = "MMDELETEERROR"; //$NON-NLS-1$
     public static String COMMAND_CHANGE_HOTKEY = "CHGHOTKEY"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_UI_SCALE = "SWITCHUISCALE"; //$NON-NLS-1$
-    public static String COMMAND_MM_SWITCH_PATHFINDING_LEVEL = "SWITCHPFL"; //$NON-NLS-1$
     public static String COMMAND_TOGGLE_MOD = "TOGGLEMOD"; //$NON-NLS-1$
     public static String COMMAND_SERVER_ADD = "ADDSERVER"; //$NON-NLS-1$
     public static String COMMAND_SERVER_REMOVE = "REMOVESERVER"; //$NON-NLS-1$
@@ -269,116 +250,6 @@ public final class CommandPanel {
         } else {
             MessagesPanel.addMessage(MessagesPanel.TYPE_SYSTEM, Messages.getString("CommandPanel.19")); //$NON-NLS-1$
         }
-    }
-
-    private static SmartMenu createOptionsMenu(SmartMenu mainMenu) {
-        // Options
-        SmartMenu menuOptions = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.4"), mainMenu, null, null, null, null); //$NON-NLS-1$
-
-        // Options - Graphics
-        SmartMenu menuOptionsGraphics = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.16"), menuOptions, null, null, null, null); //$NON-NLS-1$
-        SmartMenu menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.17"), null, CommandPanel.COMMAND_MM_TOGGLE_FULL_SCREEN, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuOptionsGraphics.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.83"), null, CommandPanel.COMMAND_MM_SWITCH_UI_SCALE, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGraphics.addItem(menuAux);
-        menuOptionsGraphics.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
-        menuOptionsGraphics.addItem(menuAux);
-
-        // Options - Audio
-        SmartMenu menuOptionsAudio = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.13"), menuOptions, null, null, null, null); //$NON-NLS-1$
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.5"), null, CommandPanel.COMMAND_MM_SWITCH_MUSIC, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsAudio.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.56"), null, CommandPanel.COMMAND_MM_ADD_MUSIC_VOLUME, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsAudio.addItem(menuAux);
-        menuOptionsAudio.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.6"), null, CommandPanel.COMMAND_MM_SWITCH_FX, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsAudio.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.57"), null, CommandPanel.COMMAND_MM_ADD_FX_VOLUME, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsAudio.addItem(menuAux);
-        menuOptionsAudio.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
-        menuOptionsAudio.addItem(menuAux);
-
-        // Options - Game
-        SmartMenu menuOptionsGame = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.19"), menuOptions, null, null, null, null); //$NON-NLS-1$
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.20"), null, CommandPanel.COMMAND_MM_SWITCH_MOUSE_SCROLL, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.33"), null, CommandPanel.COMMAND_MM_SWITCH_MOUSE_SCROLL_EARS, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.72"), null, CommandPanel.COMMAND_MM_SWITCH_MOUSE_2D_CUBES, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.27"), null, CommandPanel.COMMAND_MM_SWITCH_DISABLE_ITEMS, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.77"), null, CommandPanel.COMMAND_MM_SWITCH_DISABLE_GODS, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.28"), null, CommandPanel.COMMAND_MM_SWITCH_PAUSE, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.31"), null, CommandPanel.COMMAND_MM_SWITCH_AUTOSAVE_DAYS, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.32"), null, CommandPanel.COMMAND_MM_SWITCH_SIEGES, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.36"), null, CommandPanel.COMMAND_MM_SWITCH_SIEGE_PAUSE, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.66"), null, CommandPanel.COMMAND_MM_SWITCH_CARAVAN_PAUSE, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsGame.addItem(menuAux);
-        menuOptionsGame.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
-        menuOptionsGame.addItem(menuAux);
-
-        // Options - Performance
-        SmartMenu menuOptionsPerformance = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.8"), menuOptions, null, null, null, null); //$NON-NLS-1$
-        menuOptionsPerformance.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, Messages.getString("MainMenuPanel.59"), null, null, null, null, null, Color.LIGHT_GRAY)); //$NON-NLS-1$
-        menuOptionsPerformance.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, Messages.getString("MainMenuPanel.64"), null, null, null, null, null, Color.LIGHT_GRAY)); //$NON-NLS-1$
-        menuOptionsPerformance.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, Messages.getString("MainMenuPanel.65"), null, null, null, null, null, Color.LIGHT_GRAY)); //$NON-NLS-1$
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.63"), null, CommandPanel.COMMAND_MM_SWITCH_PATHFINDING_LEVEL, null, null, null); //$NON-NLS-1$
-        menuAux.setDynamic(true);
-        menuAux.setMaintainOpen(true);
-        menuOptionsPerformance.addItem(menuAux);
-        menuOptionsPerformance.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
-        menuOptionsPerformance.addItem(menuAux);
-
-        menuOptions.addItem(menuOptionsGraphics);
-        menuOptions.addItem(menuOptionsAudio);
-        menuOptions.addItem(menuOptionsGame);
-        menuOptions.addItem(menuOptionsPerformance);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
-        menuOptions.addItem(menuAux);
-
-        return menuOptions;
     }
 
     /**
@@ -974,7 +845,7 @@ public final class CommandPanel {
                 }
             } else if (sCommand.equals(COMMAND_ITEM_TEXT_ADD)) {
                 if (UIPanel.typingPanel == null) {
-                    UIPanel.typingPanel = new TypingPanel(UIPanel.renderWidth, UIPanel.renderHeight, Messages.getString("CommandPanel.14"), "", TypingPanel.TYPE_ADD_TEXT_TO_ITEM, Integer.valueOf(sParameter)); //$NON-NLS-1$ //$NON-NLS-2$
+                    UIPanel.typingPanel = new TypingPanel(Messages.getString("CommandPanel.14"), "", TypingPanel.TYPE_ADD_TEXT_TO_ITEM, Integer.valueOf(sParameter)); //$NON-NLS-1$ //$NON-NLS-2$
                 }
             } else if (sCommand.equals(COMMAND_ITEM_TEXT_DELETE)) {
                 World.getItemsText().remove(Integer.valueOf(sParameter));
@@ -1023,7 +894,9 @@ public final class CommandPanel {
                     smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, "Admin save, no mission", null, COMMAND_SAVE_NO_MISSIONDATA, null)); //$NON-NLS-1$
                 }
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.4"), null, COMMAND_SAVE, null)); //$NON-NLS-1$
-                smExit.addItem(createOptionsMenu(smExit));
+                SmartMenu smOptions = OptionsMenu.create(smExit, false);
+                OptionsMenu.addBack(smOptions);
+                smExit.addItem(smOptions);
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.7"), null, COMMAND_BURY, null)); //$NON-NLS-1$
                 if (TownsProperties.RAID_TEST) {
                     smExit.addItem(createRaidMenu(smExit));
@@ -1053,17 +926,9 @@ public final class CommandPanel {
 //			} else if (sCommand.equals (COMMAND_SAVE_OPTIONS)) {
 //				Utils.saveOptions ();
             } else if (sCommand.equals(COMMAND_MM_NEWGAME_SET_SAVE_NAME)) {
-                MainMenuPanel.useBuryTemporary = true;
-                // Si tiene el parámetro del point, ahí indica el número de servidor a usar
-                if (p3dDirect != null) {
-                    Game.setServerToUse(p3dDirect.x);
-                } else {
-                    Game.setServerToUse(-1);
-                }
+                MainMenuPanel.useBuryTemporary = MainMenuPanel.useBuriedTowns();
+                Game.setServerToUse(MainMenuPanel.getBuriedTownsServer());
                 Game.getPanelMainMenu().setSettingSavegameName(true, sParameter, sParameter2);
-            } else if (sCommand.equals(COMMAND_MM_NEWGAME_SET_SAVE_NAME_NO_BURY)) {
-                executeCommand(COMMAND_MM_NEWGAME_SET_SAVE_NAME, sParameter, sParameter2, p3dDirect, tile, iconType);
-                MainMenuPanel.useBuryTemporary = false;
             } else if (sCommand.equals(COMMAND_MM_NEWGAME)) {
             	// If the campaign/mission folder contains a "save.zip", then we will just load that one and set the missionData on campaigns.xml
             	ArrayList<String> alPaths = Utils.getPathToFile ("save.zip", sParameter, sParameter2); //$NON-NLS-1$
@@ -1088,36 +953,14 @@ public final class CommandPanel {
                 }
             } else if (sCommand.equals(COMMAND_MM_DELETEGAME)) {
                 Utils.deleteSavegame(sParameter);
-                Game.getPanelMainMenu().createMenu();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_MUSIC)) {
-                Game.setMusicON(!Game.isMusicON());
-                Utils.saveOptions();
-                if (!Game.isMusicON()) {
-                    UtilsAL.stopMusic();
+                ArrayList<File> alSavegames = Utils.getSaveFiles();
+                if (alSavegames != null && alSavegames.size() > 0) {
+                    Game.getPanelMainMenu().refreshMenu();
                 } else {
-                    UtilsAL.initAL(Game.getVolumeMusic(), Game.getVolumeFX());
-                    if (Game.getPanelMainMenu().isActive()) {
-                        UtilsAL.play(UtilsAL.SOURCE_MUSIC_MAINMENU);
-                    } else {
-                        UtilsAL.play(UtilsAL.SOURCE_MUSIC_INGAME);
-                    }
+                    Game.getPanelMainMenu().createMenu();
                 }
-            } else if (sCommand.equals(COMMAND_MM_ADD_MUSIC_VOLUME)) {
-                Game.addMusicVolume();
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_FX)) {
-                Game.setFXON(!Game.isFXON());
-                Utils.saveOptions();
-                if (!Game.isFXON()) {
-                    UtilsAL.stopFX();
-                } else {
-                    UtilsAL.initAL(Game.getVolumeMusic(), Game.getVolumeFX());
-                    UtilsAL.play(UtilsAL.SOURCE_FX_CLICK);
-                }
-            } else if (sCommand.equals(COMMAND_MM_ADD_FX_VOLUME)) {
-                Game.addFXVolume();
-                Utils.saveOptions();
             } else if (sCommand.equals(COMMAND_CHANGE_LANGUAGE)) {
+                ArrayList<Integer> page = Game.getPanelMainMenu().getOpenPage();
                 if (p3dDirect == null) {
                     Messages.changeLanguage(sParameter, sParameter2, null);
                 } else {
@@ -1129,59 +972,14 @@ public final class CommandPanel {
                 }
                 Utils.saveOptions();
                 Game.getPanelMainMenu().createMenu();
-            } else if (sCommand.equals(COMMAND_MM_TOGGLE_FULL_SCREEN)) {
-                UtilsGL.toggleFullScreen();
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_UI_SCALE)) {
-                UiScale.nextSetting();
-                Game.notifyScaleChanged();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_MOUSE_SCROLL)) {
-                Game.setMouseScrollON(!Game.isMouseScrollON());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_MOUSE_SCROLL_EARS)) {
-                Game.setMouseScrollEarsON(!Game.isMouseScrollEarsON());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_MOUSE_2D_CUBES)) {
-                Game.setMouse2DCubesON(!Game.isMouse2DCubesON());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_DISABLE_ITEMS)) {
-                Game.setDisabledItemsON(!Game.isDisabledItemsON());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_DISABLE_GODS)) {
-                Game.setDisabledGodsON(!Game.isDisabledGodsON());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_PAUSE)) {
-                Game.setPauseStartON(!Game.isPauseStartON());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_AUTOSAVE_DAYS)) {
-                Game.setAutosaveDays(Game.getAutosaveDays() + 1);
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_SIEGES)) {
-                Game.setSiegeDifficulty(Game.getSiegeDifficulty() + 1);
-                if (Game.getSiegeDifficulty() > Game.SIEGE_DIFFICULTY_INSANE) {
-                    Game.setSiegeDifficulty(Game.SIEGE_DIFFICULTY_OFF);
-                }
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_SIEGE_PAUSE)) {
-                Game.setSiegePause(!Game.isSiegePause());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_CARAVAN_PAUSE)) {
-                Game.setCaravanPause(!Game.isCaravanPause());
-                Utils.saveOptions();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_BURY)) {
-                Game.setAllowBury(!Game.isAllowBury());
-                Utils.saveOptions();
-                Game.exitToMainMenu();
-                Game.getPanelMainMenu().createMenu();
-            } else if (sCommand.equals(COMMAND_MM_SWITCH_PATHFINDING_LEVEL)) {
-                Game.setPathfindingCPULevel(Game.getPathfindingCPULevel() + 1);
-                Utils.saveOptions();
+                Game.getPanelMainMenu().openPage(page);
             } else if (sCommand.equals(COMMAND_MM_DELETE_ERROR)) {
                 Game.getPanelMainMenu().setErrorToShow(null);
                 Game.getPanelMainMenu().createMenu();
             } else if (sCommand.equals(COMMAND_CHANGE_HOTKEY)) {
                 Game.getPanelMainMenu().setSettingHotkey(true, Integer.parseInt(sParameter));
             } else if (sCommand.equals(COMMAND_TOGGLE_MOD)) {
+                ArrayList<Integer> page = Game.getPanelMainMenu().getOpenPage();
                 Game.toggleMod(sParameter);
                 // Graphics
                 Towns.clearPropertiesGraphics();
@@ -1199,13 +997,13 @@ public final class CommandPanel {
                 Game.exitToMainMenu();
                 Game.getPanelMainMenu().loadMenuTexture(true);
                 Game.getPanelMainMenu().createMenu();
+                Game.getPanelMainMenu().openPage(page);
             } else if (sCommand.equals(COMMAND_SERVER_ADD)) {
                 Game.getPanelMainMenu().setSettingNewServer(true);
             } else if (sCommand.equals(COMMAND_SERVER_REMOVE)) {
                 Game.removeServer(sParameter);
                 Utils.saveOptions();
-                Game.exitToMainMenu();
-                Game.getPanelMainMenu().createMenu();
+                Game.getPanelMainMenu().refreshMenu();
             } else if (sCommand.equals(COMMAND_OPEN_FOLDER)) {
                 try {
                     if (Desktop.isDesktopSupported()) {

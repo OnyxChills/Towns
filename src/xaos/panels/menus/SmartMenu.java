@@ -81,6 +81,11 @@ public class SmartMenu implements Externalizable {
     private ArrayList<String> prerequisites;
     private ArrayList<ColorGL> prerequisitesColor;
 
+    // Only for menus that are never saved
+    private transient MenuControl control;
+    private transient String value;
+    private transient SmartMenu deleteMenu;
+
     public SmartMenu() {
         this(TYPE_NO_TYPE, null, null, null, null);
     }
@@ -106,6 +111,15 @@ public class SmartMenu implements Externalizable {
         this.parameter2 = parameter2;
         this.directCoordinates = directCoordinates;
         this.color = new ColorGL(color);
+    }
+
+    /**
+     * @return a row with a setting
+     */
+    public static SmartMenu createControl(String name, MenuControl control) {
+        SmartMenu item = new SmartMenu(TYPE_ITEM, name, null, null, null);
+        item.control = control;
+        return item;
     }
 
     public void refreshTransients() {
@@ -223,12 +237,30 @@ public class SmartMenu implements Externalizable {
         return trasparency;
     }
 
-    public void setDynamic(boolean dynamic) {
-        this.dynamic = dynamic;
+    public MenuControl getControl() {
+        return control;
     }
 
-    public boolean isDynamic() {
-        return dynamic;
+    /**
+     * @return the text at the right of the row, or null
+     */
+    public String getValue() {
+        return value;
+    }
+
+    public void setValue(String value) {
+        this.value = value;
+    }
+
+    /**
+     * @return the menu that the X at the right of the row opens, or null
+     */
+    public SmartMenu getDeleteMenu() {
+        return deleteMenu;
+    }
+
+    public void setDeleteMenu(SmartMenu deleteMenu) {
+        this.deleteMenu = deleteMenu;
     }
 
     public void setMaintainOpen(boolean mOpen) {

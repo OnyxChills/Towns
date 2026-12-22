@@ -186,12 +186,31 @@ public final class UtilsKeyboard {
             return EMPTY_STRING;
         }
 
-        String sAux = Keyboard.getKeyName(shortcuts[iFN][0]);
-        if (shortcuts[iFN][1] != Keyboard.KEY_NONE) {
-            sAux += ", " + Keyboard.getKeyName(shortcuts[iFN][1]); //$NON-NLS-1$
-        }
+        return " (" + Messages.getString("UtilsKeyboard.15") + getKeyNames(iFN) + ")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    }
 
-        return " (" + Messages.getString("UtilsKeyboard.15") + sAux + ")"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+    /**
+     * @return the names of the keys of a function, or an empty text if it has none
+     */
+    public static String getKeyNames(int iFN) {
+        StringBuilder names = new StringBuilder();
+        for (int key : shortcuts[iFN]) {
+            if (key != Keyboard.KEY_NONE) {
+                names.append(names.length() > 0 ? ", " : EMPTY_STRING).append(getKeyName(key)); //$NON-NLS-1$
+            }
+        }
+        return names.toString();
+    }
+
+    private static String getKeyName(int key) {
+        switch (key) {
+            case Keyboard.KEY_PRIOR:
+                return "PAGE UP"; //$NON-NLS-1$
+            case Keyboard.KEY_NEXT:
+                return "PAGE DOWN"; //$NON-NLS-1$
+            default:
+                return Keyboard.getKeyName(key);
+        }
     }
 
     public static int getKey(int fn, int iIndex) {

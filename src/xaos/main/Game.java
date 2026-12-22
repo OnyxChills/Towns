@@ -1094,6 +1094,8 @@ public final class Game {
 		int mouseButton;
 
 		while (Mouse.next ()) {
+			mouseX = UtilsGL.getMouseEventX ();
+			mouseY = UtilsGL.getMouseEventY ();
 			mouseButton = Mouse.getEventButton ();
 
 			if (Mouse.getEventButtonState ()) {
@@ -2051,16 +2053,6 @@ public final class Game {
 	}
 
 
-	public static void addMusicVolume () {
-		volumeMusic++;
-		if (volumeMusic > 10) {
-			volumeMusic = 1;
-		}
-
-		UtilsAL.setMusicVolume (volumeMusic);
-	}
-
-
 	public static void setVolumeFX (int volume) {
 		if (volume < 1 || volume > 10) {
 			volume = 10;
@@ -2072,16 +2064,6 @@ public final class Game {
 
 	public static int getVolumeFX () {
 		return volumeFX;
-	}
-
-
-	public static void addFXVolume () {
-		volumeFX++;
-		if (volumeFX > 10) {
-			volumeFX = 1;
-		}
-
-		UtilsAL.setFXVolume (volumeFX);
 	}
 
 

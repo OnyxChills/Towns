@@ -18,10 +18,10 @@ public final class PanelStyle {
     public static final ColorGL COLOR_INFO = new ColorGL(0.68f, 0.64f, 0.58f);
 
     private static final ColorGL COLOR_BACKGROUND = new ColorGL(0.11f, 0.10f, 0.09f);
-    private static final ColorGL COLOR_DISABLED = new ColorGL(0.50f, 0.47f, 0.43f);
+    public static final ColorGL COLOR_DISABLED = new ColorGL(0.50f, 0.47f, 0.43f);
     private static final ColorGL COLOR_GOOD = new ColorGL(0.60f, 0.82f, 0.45f);
     private static final ColorGL COLOR_WARNING = new ColorGL(0.95f, 0.62f, 0.32f);
-    private static final ColorGL COLOR_BAD = new ColorGL(0.94f, 0.42f, 0.36f);
+    public static final ColorGL COLOR_BAD = new ColorGL(0.94f, 0.42f, 0.36f);
 
     private static final ColorGL GREEN_DARKER = new ColorGL(Color.GREEN.darker());
     private static final ColorGL YELLOW_DARKER = new ColorGL(Color.YELLOW.darker());
