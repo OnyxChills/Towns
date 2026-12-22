@@ -24,9 +24,10 @@ import xaos.effects.EffectManager;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
 import xaos.panels.CommandPanel;
-import xaos.panels.MessagesPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.HotPoint;
@@ -52,7 +53,6 @@ import xaos.utils.Messages;
 import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.utils.UtilsIniHeaders;
 import xaos.zones.Zone;
 import xaos.zones.ZoneManager;
@@ -454,7 +454,7 @@ public class Citizen extends LivingEntity implements Externalizable {
                         alPrerequisites.remove(iIndex);
                         setCarrying(null);
 
-                        UtilsAL.play(UtilsAL.SOURCE_FX_BUILDING, z);
+                        GameEvents.sound(GameEvents.SOUND_BUILDING, z);
                         return;
                     } else {
                         // No estamos ahí, nos movemos
@@ -542,9 +542,9 @@ public class Citizen extends LivingEntity implements Externalizable {
                             // FX
                             LivingEntityManagerItem lemi = LivingEntityManager.getItem(getCitizenData().getCarryingData().getCarryingLiving().getIniHeader());
                             if (lemi.getFxDead() != null && lemi.getFxDead().length() > 0) {
-                                UtilsAL.play(lemi.getFxDead(), z);
+                                GameEvents.sound(lemi.getFxDead(), z);
                             } else {
-                                UtilsAL.play(UtilsAL.SOURCE_FX_DEAD, z);
+                                GameEvents.sound(GameEvents.SOUND_DEAD, z);
                             }
 
                             setCarryingLiving(null);
@@ -1440,7 +1440,7 @@ public class Citizen extends LivingEntity implements Externalizable {
 
                 getCitizenData().setHungryEating(getCitizenData().getHungryEating() + 1);
                 if ((getCitizenData().getHungryEating() % (World.TIME_MODIFIER_HOUR / 5)) == 0) {
-                    UtilsAL.play(UtilsAL.SOURCE_FX_EAT, getZ());
+                    GameEvents.sound(GameEvents.SOUND_EAT, getZ());
                 }
                 ItemManagerItem imi = ItemManager.getItem(getCarrying().getIniHeader());
                 int iEatTime = imi.getFoodEatTime();
@@ -2119,25 +2119,25 @@ public class Citizen extends LivingEntity implements Externalizable {
                                 Game.getWorld().getTaskManager().removeCitizen(this);
                             } else {
                                 // No puede equiparse
-                                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
+                                GameEvents.message(MessageType.ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
                                 getCurrentTask().setFinished(true);
                                 Game.getWorld().getTaskManager().removeCitizen(this);
                             }
                         } else {
                             // No puede equiparse
-                            MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
+                            GameEvents.message(MessageType.ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
                             getCurrentTask().setFinished(true);
                             Game.getWorld().getTaskManager().removeCitizen(this);
                         }
                     } else {
                         // No es el item que toca
-                        MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.0"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
+                        GameEvents.message(MessageType.ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.0"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
                         getCurrentTask().setFinished(true);
                         Game.getWorld().getTaskManager().removeCitizen(this);
                     }
                 }
             } else {
-                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
+                GameEvents.message(MessageType.ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
                 getCurrentTask().setFinished(true);
                 Game.getWorld().getTaskManager().removeCitizen(this);
             }
@@ -2149,7 +2149,7 @@ public class Citizen extends LivingEntity implements Externalizable {
                 setDestination(p3dItem);
             } else {
                 // No se puede llegar al item
-                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.5")); //$NON-NLS-1$
+                GameEvents.message(MessageType.ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.5")); //$NON-NLS-1$
                 getCurrentTask().setFinished(true);
                 Game.getWorld().getTaskManager().removeCitizen(this);
             }
@@ -2845,7 +2845,7 @@ public class Citizen extends LivingEntity implements Externalizable {
 
                     // Audio (no loop)
                     if (qi.getFx() != null && qi.getFxTurns() == 0) {
-                        UtilsAL.play(qi.getFx(), getCoordinates().z);
+                        GameEvents.sound(qi.getFx(), getCoordinates().z);
                     }
                 } catch (NumberFormatException nfe) {
                     Log.log(Log.LEVEL_ERROR, Messages.getString("Citizen.33") + qi.getValue() + "]", getClass().toString()); //$NON-NLS-1$ //$NON-NLS-2$
@@ -2856,7 +2856,7 @@ public class Citizen extends LivingEntity implements Externalizable {
                 // Audio
                 if (qi.getFx() != null && qi.getFxTurns() > 0) {
                     if (getCurrentCustomAction().getQueueData().getWaitCounter() % qi.getFxTurns() == 0) {
-                        UtilsAL.play(qi.getFx(), getCoordinates().z);
+                        GameEvents.sound(qi.getFx(), getCoordinates().z);
                     }
                 }
 
@@ -3472,7 +3472,7 @@ public class Citizen extends LivingEntity implements Externalizable {
                 getCitizenData().setHungryEating(getCitizenData().getHungryEating() - 1);
 
                 if (getCitizenData().getHungryEating() < -(2 * World.TIME_MODIFIER_DAY)) { // 2 dias sin comer, muere
-                    MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.8"), ColorGL.RED, getCoordinates(), getID()); //$NON-NLS-1$
+                    GameEvents.message(MessageType.ANNOUNCEMENT, getCitizenData().getFullName() + Messages.getString("Citizen.8"), ColorGL.RED, getCoordinates(), getID()); //$NON-NLS-1$
                     return true;
                 }
             }

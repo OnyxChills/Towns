@@ -19,10 +19,10 @@ import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.generator.MapGenerator;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
 import xaos.panels.CommandPanel;
-import xaos.panels.MessagesPanel;
-import xaos.panels.MiniMapPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.stockpiles.Stockpile;
 import xaos.tiles.Cell;
@@ -639,7 +639,7 @@ public class Item extends Entity implements Externalizable {
 
 		// Mensaje (sólo a la primera hostia) y cada 10% de vida del item)
 		if (bFirstHit || getHp () < hpToShowMessage) {
-			MessagesPanel.addMessage (MessagesPanel.TYPE_COMBAT, livingEntity.getLivingEntityData ().getName () + Messages.getString ("Item.1") + Messages.getString ("LivingEntity.5") + ItemManager.getItem (getIniHeader ()).getName (), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$//$NON-NLS-2$
+			GameEvents.message (MessageType.COMBAT, livingEntity.getLivingEntityData ().getName () + Messages.getString ("Item.1") + Messages.getString ("LivingEntity.5") + ItemManager.getItem (getIniHeader ()).getName (), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$//$NON-NLS-2$
 		}
 
 		if (getHp () <= 0) {
@@ -647,7 +647,7 @@ public class Item extends Entity implements Externalizable {
 			delete ();
 
 			// Mensaje
-			MessagesPanel.addMessage (MessagesPanel.TYPE_COMBAT, livingEntity.getLivingEntityData ().getName () + Messages.getString ("Item.2") + ItemManager.getItem (getIniHeader ()).getName (), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
+			GameEvents.message (MessageType.COMBAT, livingEntity.getLivingEntityData ().getName () + Messages.getString ("Item.2") + ItemManager.getItem (getIniHeader ()).getName (), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
 		}
 	}
 
@@ -975,7 +975,7 @@ public class Item extends Entity implements Externalizable {
 
 		// Minimapa
 		if (getColorMiniMap () != null) {
-			MiniMapPanel.setMinimapReload (z);
+			GameEvents.levelChanged (z);
 		}
 	}
 
@@ -1117,7 +1117,7 @@ public class Item extends Entity implements Externalizable {
 
 		// Minimapa
 		if (getColorMiniMap () != null && item != null) {
-			MiniMapPanel.setMinimapReload (item.getZ ());
+			GameEvents.levelChanged (item.getZ ());
 		}
 	}
 

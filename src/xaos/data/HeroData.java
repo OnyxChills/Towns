@@ -7,8 +7,9 @@ import java.io.ObjectOutput;
 import java.util.ArrayList;
 
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
-import xaos.panels.MessagesPanel;
 import xaos.skills.SkillManager;
 import xaos.skills.SkillManagerItem;
 import xaos.tiles.entities.living.LivingEntity;
@@ -230,7 +231,7 @@ public class HeroData implements Externalizable {
                             getSkills().add(sd);
 
                             if (verboseSkills) {
-                                MessagesPanel.addMessage(MessagesPanel.TYPE_HEROES, hero.getCitizenData().getFullName() + Messages.getString("HeroData.0") + SkillManager.getItem(newSkills.get(i)).getName() + "]", ColorGL.GREEN, hero.getCoordinates(), hero.getID()); //$NON-NLS-1$ //$NON-NLS-2$
+                                GameEvents.message(MessageType.HEROES, hero.getCitizenData().getFullName() + Messages.getString("HeroData.0") + SkillManager.getItem(newSkills.get(i)).getName() + "]", ColorGL.GREEN, hero.getCoordinates(), hero.getID()); //$NON-NLS-1$ //$NON-NLS-2$
                             }
                         }
                     }

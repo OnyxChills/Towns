@@ -7,12 +7,12 @@ import xaos.caravans.CaravanManager;
 import xaos.data.DropData;
 import xaos.data.LivingEntityData;
 import xaos.effects.EffectManager;
+import xaos.main.GameEvents;
 import xaos.tiles.entities.items.ItemManager;
 import xaos.tiles.terrain.TerrainManager;
 import xaos.tiles.terrain.TerrainManagerItem;
 import xaos.utils.Messages;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.utils.UtilsIniHeaders;
 
 public class LivingEntityManagerItem {
@@ -835,7 +835,7 @@ public class LivingEntityManagerItem {
             this.fxDead = null;
         } else {
             this.fxDead = fxDead.trim();
-            if (!UtilsAL.exists(this.fxDead)) {
+            if (!GameEvents.hasSound(this.fxDead)) {
                 throw new Exception(Messages.getString("LivingEntityManagerItem.12") + " [" + this.fxDead + "]"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             }
         }

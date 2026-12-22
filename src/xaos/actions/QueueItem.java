@@ -7,11 +7,11 @@ import java.io.ObjectOutput;
 import java.util.ArrayList;
 
 import xaos.main.Game;
+import xaos.main.GameEvents;
 import xaos.tiles.entities.items.ItemManager;
 import xaos.tiles.entities.living.LivingEntityManager;
 import xaos.utils.Messages;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 
 public class QueueItem implements Externalizable {
 
@@ -187,7 +187,7 @@ public class QueueItem implements Externalizable {
     }
 
     public void setFx(String fx) throws Exception {
-        if (fx != null && !UtilsAL.exists(fx)) {
+        if (fx != null && !GameEvents.hasSound(fx)) {
             throw new Exception(Messages.getString("QueueItem.1") + " [" + fx + "]"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
         this.fx = fx;

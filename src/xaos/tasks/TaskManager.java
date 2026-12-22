@@ -21,8 +21,9 @@ import xaos.data.SoldierData;
 import xaos.data.SoldierGroupData;
 import xaos.data.SoldierGroups;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
-import xaos.panels.MessagesPanel;
 import xaos.stockpiles.Stockpile;
 import xaos.tiles.Cell;
 import xaos.tiles.entities.buildings.Building;
@@ -956,7 +957,7 @@ public final class TaskManager implements Externalizable {
                             if (bmi == null) {
                                 Log.log(Log.LEVEL_ERROR, Messages.getString("TaskManager.1") + sBuildingIniHeader + "]", getClass().toString()); //$NON-NLS-1$ //$NON-NLS-2$
                             } else {
-                                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, Messages.getString("TaskManager.3") + imi.getName() + Messages.getString("TaskManager.4") + bmi.getName() + Messages.getString("TaskManager.2"), ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                                GameEvents.message(MessageType.ANNOUNCEMENT, Messages.getString("TaskManager.3") + imi.getName() + Messages.getString("TaskManager.4") + bmi.getName() + Messages.getString("TaskManager.2"), ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                             }
                         } else {
                             // Tenemos el edificio de guais, metemos el item en cola y pacasa
@@ -2197,7 +2198,7 @@ public final class TaskManager implements Externalizable {
                                     sName += Messages.getString("TaskManager.9"); //$NON-NLS-1$
                                     sName += ItemManager.getItem(moveItems.get(i)).getName();
                                 }
-                                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, ami.getName() + Messages.getString("TaskManager.5") + sName + Messages.getString("TaskManager.2"), ColorGL.RED); //$NON-NLS-1$ //$NON-NLS-2$
+                                GameEvents.message(MessageType.ANNOUNCEMENT, ami.getName() + Messages.getString("TaskManager.5") + sName + Messages.getString("TaskManager.2"), ColorGL.RED); //$NON-NLS-1$ //$NON-NLS-2$
                             }
                         }
                         removeAction(iIndex, false, null);
@@ -2586,7 +2587,7 @@ public final class TaskManager implements Externalizable {
                         Game.iError = 918;
                         // No está en la zona, fin de tarea
                         task.setFinished(true);
-                        MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, citizen.getCitizenData().getFullName() + Messages.getString("TaskManager.0"), ColorGL.ORANGE); //$NON-NLS-1$
+                        GameEvents.message(MessageType.ANNOUNCEMENT, citizen.getCitizenData().getFullName() + Messages.getString("TaskManager.0"), ColorGL.ORANGE); //$NON-NLS-1$
                     }
                 }
             } else if (task.getTask() == Task.TASK_WEAR_OFF) {

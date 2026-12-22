@@ -28,10 +28,10 @@ import xaos.data.SoldierData;
 import xaos.effects.EffectManager;
 import xaos.effects.EffectManagerItem;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
 import xaos.panels.CommandPanel;
-import xaos.panels.MessagesPanel;
-import xaos.panels.UIPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.property.PropertyFile;
 import xaos.skills.SkillManagerItem;
@@ -63,7 +63,6 @@ import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
 import xaos.utils.UtilFont;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.utils.UtilsIniHeaders;
 import xaos.zones.Zone;
 import xaos.zones.ZoneHeroRoom;
@@ -1471,11 +1470,11 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 		LivingEntityManagerItem lemiVictim = LivingEntityManager.getItem (victim.getIniHeader ());
 
 		// Message type
-		int iMessageType;
+		MessageType iMessageType;
 		if (lemiAttacker.getType () == TYPE_HERO || lemiVictim.getType () == TYPE_HERO) {
-			iMessageType = MessagesPanel.TYPE_HEROES;
+			iMessageType = MessageType.HEROES;
 		} else {
-			iMessageType = MessagesPanel.TYPE_COMBAT;
+			iMessageType = MessageType.COMBAT;
 		}
 
 		// Calculamos el porcentaje de ataque en base a la defensa de la víctima
@@ -1536,7 +1535,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 				}
 			}
 
-			MessagesPanel.addMessage (iMessageType, attacker.getLivingEntityData ().getName () + " " + verb + Messages.getString ("LivingEntity.5") + victim.getLivingEntityData ().getName () + " (" + iDanyo + Messages.getString ("LivingEntity.11"), (lemiAttacker.getType () == TYPE_CITIZEN || lemiAttacker.getType () == TYPE_ALLY || (lemiAttacker.getType () == TYPE_HERO && lemiVictim.getType () != TYPE_CITIZEN)) ? ColorGL.GREEN : ColorGL.RED, attacker.getCoordinates (), attacker.getID ()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			GameEvents.message (iMessageType, attacker.getLivingEntityData ().getName () + " " + verb + Messages.getString ("LivingEntity.5") + victim.getLivingEntityData ().getName () + " (" + iDanyo + Messages.getString ("LivingEntity.11"), (lemiAttacker.getType () == TYPE_CITIZEN || lemiAttacker.getType () == TYPE_ALLY || (lemiAttacker.getType () == TYPE_HERO && lemiVictim.getType () != TYPE_CITIZEN)) ? ColorGL.GREEN : ColorGL.RED, attacker.getCoordinates (), attacker.getID ()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
 			// Notificamos a la víctima
 			victim.hitted (attacker, true, iDanyo);
@@ -1562,7 +1561,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 				}
 				if (hero.getHeroData ().checkAndUpdateLevelUp (hero, true)) {
 					hero.getLivingEntityData ().setModifiers (hero);
-					MessagesPanel.addMessage (iMessageType, hero.getCitizenData ().getFullName () + Messages.getString ("LivingEntity.1"), ColorGL.GREEN, hero.getCoordinates (), hero.getID ()); //$NON-NLS-1$
+					GameEvents.message (iMessageType, hero.getCitizenData ().getFullName () + Messages.getString ("LivingEntity.1"), ColorGL.GREEN, hero.getCoordinates (), hero.getID ()); //$NON-NLS-1$
 				}
 			} else if (lemiAttacker.getType () == TYPE_CITIZEN) {
 				Citizen citizen = (Citizen) attacker;
@@ -1630,7 +1629,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 					verb = LivingEntityManager.getItem (attacker.getIniHeader ()).getAttackVerbInfinitive ();
 				}
 			}
-			MessagesPanel.addMessage (iMessageType, attacker.getLivingEntityData ().getName () + Messages.getString ("LivingEntity.2") + verb + Messages.getString ("LivingEntity.5") + victim.getLivingEntityData ().getName () + Messages.getString ("LivingEntity.4"), ColorGL.WHITE, attacker.getCoordinates (), attacker.getID ()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			GameEvents.message (iMessageType, attacker.getLivingEntityData ().getName () + Messages.getString ("LivingEntity.2") + verb + Messages.getString ("LivingEntity.5") + victim.getLivingEntityData ().getName () + Messages.getString ("LivingEntity.4"), ColorGL.WHITE, attacker.getCoordinates (), attacker.getID ()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 			victim.hitted (attacker, false, 0);
 			return false;
 		}
@@ -2670,9 +2669,9 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 
 			// FX
 			if (lemi.getFxDead () != null && lemi.getFxDead ().length () > 0) {
-				UtilsAL.play (lemi.getFxDead (), getZ ());
+				GameEvents.sound (lemi.getFxDead (), getZ ());
 			} else {
-				UtilsAL.play (UtilsAL.SOURCE_FX_DEAD, getZ ());
+				GameEvents.sound (GameEvents.SOUND_DEAD, getZ ());
 			}
 
 			// Tutorial flow?
@@ -2802,7 +2801,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 		if (lemi.getCaravan () != null) {
 			// Caravana, borramos los datos
 			Game.getWorld ().setCurrentCaravanData (null);
-			UIPanel.deleteTradePanel ();
+			GameEvents.caravanLeft ();
 		}
 
 		// Edad
@@ -3485,18 +3484,18 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 		// Si llega a 0 puntos de vida palma
 		if (getLivingEntityData ().getHealthPoints () <= 0) {
 			if (lemi.getType () == TYPE_CITIZEN) {
-				MessagesPanel.addMessage (MessagesPanel.TYPE_COMBAT, ((Citizen) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
-				MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, ((Citizen) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
+				GameEvents.message (MessageType.COMBAT, ((Citizen) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
+				GameEvents.message (MessageType.ANNOUNCEMENT, ((Citizen) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
 			} else if (lemi.getType () == TYPE_HERO) {
-				MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, ((Hero) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
-				MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, ((Hero) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
+				GameEvents.message (MessageType.HEROES, ((Hero) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
+				GameEvents.message (MessageType.ANNOUNCEMENT, ((Hero) this).getCitizenData ().getFullName () + Messages.getString ("Citizen.3"), ColorGL.RED, getCoordinates ()); //$NON-NLS-1$
 			} else if (lemi.getType () == TYPE_ALLY) {
-				MessagesPanel.addMessage (MessagesPanel.TYPE_COMBAT, getDeadMessage (), new ColorGL (Color.ORANGE), getCoordinates ());
+				GameEvents.message (MessageType.COMBAT, getDeadMessage (), new ColorGL (Color.ORANGE), getCoordinates ());
 			} else {
 				if (getFocusData () != null && getFocusData ().getEntityType () == TYPE_HERO) {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, getDeadMessage (), new ColorGL (Color.GREEN.darker ()), getCoordinates ());
+					GameEvents.message (MessageType.HEROES, getDeadMessage (), new ColorGL (Color.GREEN.darker ()), getCoordinates ());
 				} else {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_COMBAT, getDeadMessage (), new ColorGL (Color.GREEN.darker ()), getCoordinates ());
+					GameEvents.message (MessageType.COMBAT, getDeadMessage (), new ColorGL (Color.GREEN.darker ()), getCoordinates ());
 				}
 			}
 			return true;
@@ -3519,7 +3518,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 				// Está en negativo, miramos si ya toca palmar
 				if (Math.abs (getFoodNeededTurns ()) >= lemi.getFoodNeededDieTurns ()) {
 					// BAM, muere de hambre
-					MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, lemi.getName () + Messages.getString ("Citizen.8"), new ColorGL (Color.ORANGE), getCoordinates ()); //$NON-NLS-1$
+					GameEvents.message (MessageType.ANNOUNCEMENT, lemi.getName () + Messages.getString ("Citizen.8"), new ColorGL (Color.ORANGE), getCoordinates ()); //$NON-NLS-1$
 					return true;
 				}
 			}
@@ -3566,7 +3565,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 
 			if (palma) {
 				if (lemi.getType () == TYPE_CITIZEN || lemi.getType () == TYPE_HERO) {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, getCellDeadMessage (x, y, z, lemi.getType ()), ColorGL.RED, getCoordinates ());
+					GameEvents.message (MessageType.ANNOUNCEMENT, getCellDeadMessage (x, y, z, lemi.getType ()), ColorGL.RED, getCoordinates ());
 				}
 				return true;
 			}
@@ -3636,7 +3635,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 		if (bWallFluidsHole) {
 			if (!forceMove ()) {
 				if (lemi.getType () == TYPE_CITIZEN || lemi.getType () == TYPE_HERO) {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, getCellDeadMessage (x, y, z, lemi.getType ()), ColorGL.RED, getCoordinates ());
+					GameEvents.message (MessageType.ANNOUNCEMENT, getCellDeadMessage (x, y, z, lemi.getType ()), ColorGL.RED, getCoordinates ());
 				}
 				return true;
 			}
@@ -4490,11 +4489,11 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 			if (verbose && emi.getName () != null && emi.getName ().length () > 0) {
 				int iLivingType = LivingEntityManager.getItem (getIniHeader ()).getType ();
 				if (iLivingType == TYPE_HERO) {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, getLivingEntityData ().getName () + Messages.getString ("Hero.9") + emi.getName () + "]", ColorGL.WHITE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
+					GameEvents.message (MessageType.HEROES, getLivingEntityData ().getName () + Messages.getString ("Hero.9") + emi.getName () + "]", ColorGL.WHITE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
 				} else if (iLivingType == TYPE_ENEMY) {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_COMBAT, getLivingEntityData ().getName () + Messages.getString ("Hero.9") + emi.getName () + "]", ColorGL.WHITE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
+					GameEvents.message (MessageType.COMBAT, getLivingEntityData ().getName () + Messages.getString ("Hero.9") + emi.getName () + "]", ColorGL.WHITE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
 				} else if (iLivingType == TYPE_CITIZEN) {
-					MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, getLivingEntityData ().getName () + Messages.getString ("Hero.9") + emi.getName () + "]", ColorGL.WHITE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
+					GameEvents.message (MessageType.ANNOUNCEMENT, getLivingEntityData ().getName () + Messages.getString ("Hero.9") + emi.getName () + "]", ColorGL.WHITE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
 				} // else friendlies y allies, no los ponemos
 			}
 		}
@@ -4515,9 +4514,9 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 				EffectManagerItem emi = EffectManager.getItem (effectData.getEffectID ());
 				if (verbose && emi.isMessageWhenVanish ()) {
 					if (iLivingType == TYPE_HERO) {
-						MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, "[" + EffectManager.getItem (effectData.getEffectID ()).getName () + Messages.getString ("LivingEntity.8") + getLivingEntityData ().getName (), ColorGL.ORANGE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
+						GameEvents.message (MessageType.HEROES, "[" + EffectManager.getItem (effectData.getEffectID ()).getName () + Messages.getString ("LivingEntity.8") + getLivingEntityData ().getName (), ColorGL.ORANGE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
 					} else if (iLivingType == TYPE_CITIZEN || iLivingType == TYPE_ENEMY) {
-						MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, "[" + EffectManager.getItem (effectData.getEffectID ()).getName () + Messages.getString ("LivingEntity.8") + getLivingEntityData ().getName (), ColorGL.ORANGE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
+						GameEvents.message (MessageType.ANNOUNCEMENT, "[" + EffectManager.getItem (effectData.getEffectID ()).getName () + Messages.getString ("LivingEntity.8") + getLivingEntityData ().getName (), ColorGL.ORANGE, getCoordinates (), getID ()); //$NON-NLS-1$ //$NON-NLS-2$
 					} // else fiendlies y allies, no los ponemos
 				}
 
