@@ -1922,7 +1922,7 @@ public final class UIPanel {
 
 		// Al final de todo el Typing panel si hace falta
 		if (typingPanel != null) {
-			TypingPanel.render (mousePanel);
+			TypingPanel.render ();
 		}
 
 		// Al final de todo el Images panel si hace falta
@@ -5228,17 +5228,7 @@ public final class UIPanel {
 		 * TYPING PANEL (Si está activo ya no miraremos nada más)
 		 */
 		if (typingPanel != null) {
-			if (isMouseOnTypingPanel (x, y)) {
-				if (isMouseOnAnIcon (x, y, TypingPanel.getCloseButtonPoint (), tileButtonClose, tileButtonCloseAlpha)) {
-					return MOUSE_TYPING_PANEL_CLOSE;
-				} else if (isMouseOnAnIcon (x, y, TypingPanel.getConfirmPoint (), TypingPanel.getTileConfirm (), TypingPanel.getTileConfirmAlpha ())) {
-					return MOUSE_TYPING_PANEL_CONFIRM;
-				}
-
-				return MOUSE_TYPING_PANEL;
-			}
-
-			return MOUSE_NONE;
+			return TypingPanel.whereIsMouse (x, y);
 		}
 
 		/*
@@ -5869,11 +5859,6 @@ public final class UIPanel {
 
 	private boolean isMouseOnImagesPanel (int x, int y) {
 		return ((y >= ImagesPanel.getPanelPoint ().y && y < (ImagesPanel.getPanelPoint ().y + ImagesPanel.HEIGHT)) && (x >= ImagesPanel.getPanelPoint ().x && x < (ImagesPanel.getPanelPoint ().x + ImagesPanel.WIDTH)));
-	}
-
-
-	private boolean isMouseOnTypingPanel (int x, int y) {
-		return ((y >= TypingPanel.getPanelPoint ().y && y < (TypingPanel.getPanelPoint ().y + TypingPanel.HEIGHT)) && (x >= TypingPanel.getPanelPoint ().x && x < (TypingPanel.getPanelPoint ().x + TypingPanel.WIDTH)));
 	}
 
 
@@ -7508,13 +7493,13 @@ public final class UIPanel {
 				}
 			} else if (iPanel == MOUSE_LIVINGS_PANEL_SINGLE_SGROUP_RENAME) {
 				if (livingsPanelSoldiersGroupActive != -1) {
-					typingPanel = new TypingPanel (renderWidth, renderHeight, Messages.getString ("UIPanel.61"), Game.getWorld ().getSoldierGroups ().getGroup (livingsPanelSoldiersGroupActive).getName (), TypingPanel.TYPE_RENAME_GROUP, livingsPanelSoldiersGroupActive); //$NON-NLS-1$
+					typingPanel = new TypingPanel (Messages.getString ("UIPanel.61"), Game.getWorld ().getSoldierGroups ().getGroup (livingsPanelSoldiersGroupActive).getName (), TypingPanel.TYPE_RENAME_GROUP, livingsPanelSoldiersGroupActive); //$NON-NLS-1$
 					UtilsAL.play (UtilsAL.SOURCE_FX_CLICK);
 					return;
 				}
 			} else if (iPanel == MOUSE_LIVINGS_PANEL_SINGLE_CGROUP_RENAME) {
 				if (livingsPanelCitizensGroupActive != -1) {
-					typingPanel = new TypingPanel (renderWidth, renderHeight, Messages.getString ("UIPanel.61"), Game.getWorld ().getCitizenGroups ().getGroup (livingsPanelCitizensGroupActive).getName (), TypingPanel.TYPE_RENAME_JOB_GROUP, livingsPanelCitizensGroupActive); //$NON-NLS-1$
+					typingPanel = new TypingPanel (Messages.getString ("UIPanel.61"), Game.getWorld ().getCitizenGroups ().getGroup (livingsPanelCitizensGroupActive).getName (), TypingPanel.TYPE_RENAME_JOB_GROUP, livingsPanelCitizensGroupActive); //$NON-NLS-1$
 					UtilsAL.play (UtilsAL.SOURCE_FX_CLICK);
 					return;
 				}

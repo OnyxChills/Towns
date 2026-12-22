@@ -37,11 +37,25 @@ public final class UiScale {
     }
 
     /**
-     * Goes to the next size that fits in the window, and then back to AUTO
+     * @return 0 for AUTO, 1 for the smallest size, and so on
      */
-    public static void nextSetting() {
-        int next = setting == AUTO ? MIN : (setting / STEP + 1) * STEP;
-        setting = next > getLargest(Display.getWidth(), Display.getHeight()) ? AUTO : next;
+    public static int getStep() {
+        return setting == AUTO ? 0 : (setting - MIN) / STEP + 1;
+    }
+
+    public static void setStep(int step) {
+        setSetting(getPercent(step));
+    }
+
+    /**
+     * @return the step of the largest size that fits in the window
+     */
+    public static int getLargestStep() {
+        return (getLargest(Display.getWidth(), Display.getHeight()) - MIN) / STEP + 1;
+    }
+
+    private static int getPercent(int step) {
+        return step == 0 ? AUTO : MIN + (step - 1) * STEP;
     }
 
     /**
@@ -50,16 +64,19 @@ public final class UiScale {
      * @return true if the scale changed
      */
     public static boolean update() {
-        int wanted = setting;
-        if (wanted == AUTO) {
-            wanted = Display.getDesktopDisplayMode().getHeight() * 100 / BASE_HEIGHT / STEP * STEP;
-        }
-        int percent = Math.max(MIN, Math.min(wanted, getLargest(Display.getWidth(), Display.getHeight())));
-
-        float newScale = percent / 100f;
+        float newScale = getShownPercent(setting) / 100f;
         boolean changed = newScale != scale;
         scale = newScale;
         return changed;
+    }
+
+    /**
+     * @param percent AUTO, or a percentage
+     * @return the percentage that this setting gives in the current window
+     */
+    private static int getShownPercent(int percent) {
+        int wanted = percent == AUTO ? Display.getDesktopDisplayMode().getHeight() * 100 / BASE_HEIGHT / STEP * STEP : percent;
+        return Math.max(MIN, Math.min(wanted, getLargest(Display.getWidth(), Display.getHeight())));
     }
 
     /**
@@ -75,10 +92,9 @@ public final class UiScale {
     }
 
     /**
-     * @return the setting as shown in the options menu
+     * @return the size as shown in the options menu
      */
-    public static String getText() {
-        int percent = Math.round(scale * 100);
-        return setting == AUTO ? Messages.getString("UiScale.0") + " (" + percent + "%)" : percent + "%"; //$NON-NLS-1$
+    public static String getText(int step) {
+        return step == 0 ? Messages.getString("UiScale.0") + " (" + getShownPercent(AUTO) + "%)" : getPercent(step) + "%"; //$NON-NLS-1$
     }
 }
