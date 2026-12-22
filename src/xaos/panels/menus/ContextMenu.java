@@ -203,7 +203,6 @@ public class ContextMenu {
             }
             iY += getRowHeight(i);
         }
-        UtilsGL.end();
 
         if (iHovered != -1) {
             SmartMenu item = smartMenu.getItems().get(iHovered);

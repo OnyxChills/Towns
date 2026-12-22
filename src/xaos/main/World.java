@@ -40,6 +40,7 @@ import xaos.panels.MiniMapPanel;
 import xaos.panels.UIPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.platform.Keys;
+import xaos.platform.Window;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tasks.TaskManager;
@@ -1670,8 +1671,7 @@ public final class World implements Externalizable {
 					Game.render ();
 					UtilsGL.begin (Game.TEXTURE_FONT_ID);
 					UtilsGL.drawStringWithBorder (sText, MainPanel.renderWidth / 2 - UtilFont.getWidth (sText) / 2, MainPanel.renderHeight / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.YELLOW, ColorGL.BLACK);
-					UtilsGL.end ();
-					UtilsGL.showFrame (Game.FPS_MAINMENU);
+					Window.showNow ();
 
 					CommandPanel.executeCommand (CommandPanel.COMMAND_SAVE, null, null, null, null, 0);
 					currentAutosaveDays = 0;

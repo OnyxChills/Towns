@@ -23,6 +23,7 @@ import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.OptionsMenu;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Window;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tiles.Cell;
@@ -935,13 +936,13 @@ public final class CommandPanel {
             	} else {
                     MainMenuPanel.loadingGame = true;
                     Game.getPanelMainMenu().render();
-                    UtilsGL.showFrame(Game.FPS_MAINMENU);
+                    Window.showNow();
                     Game.startGame(sParameter, sParameter2);
             	}
             } else if (sCommand.equals(COMMAND_MM_CONTINUEGAME)) {
                 MainMenuPanel.loadingGame = true;
                 Game.getPanelMainMenu().render();
-                UtilsGL.showFrame(Game.FPS_MAINMENU);
+                Window.showNow();
                 if (sParameter2 != null) {
                     Game.continueGame(sParameter, sParameter2);
                 } else {

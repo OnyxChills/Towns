@@ -151,7 +151,7 @@ public final class UtilsAL {
         Sound audio = hmAudio.get(sKey);
         if (audio != null) {
             if (isMusic(sKey)) {
-                if (!audio.isPlaying()) {
+                if (!audio.isMusicPlaying()) {
                     if (Game.isMusicON()) {
                         audio.playMusic();
                     }
@@ -170,7 +170,7 @@ public final class UtilsAL {
         }
 
         Sound audio = hmAudio.get(sKey);
-        if (audio != null && audio.isPlaying()) {
+        if (audio != null) {
             audio.stop();
         }
     }
@@ -187,7 +187,7 @@ public final class UtilsAL {
             sKey = itAudios.next();
             if (sKey != null && isMusic(sKey)) {
                 audio = hmAudio.get(sKey);
-                if (audio != null && audio.isPlaying()) {
+                if (audio != null) {
                     audio.stop();
                 }
             }
@@ -206,7 +206,7 @@ public final class UtilsAL {
             sKey = itAudios.next();
             if (sKey != null && !isMusic(sKey)) {
                 audio = hmAudio.get(sKey);
-                if (audio != null && audio.isPlaying()) {
+                if (audio != null) {
                     audio.stop();
                 }
             }
@@ -219,10 +219,6 @@ public final class UtilsAL {
 
     public static void setFXVolume(int iVolume) {
         Sound.setEffectVolume(0.1f * iVolume);
-    }
-
-    public static void destroy() {
-        Sound.close();
     }
 
     private static boolean isMusic(String sKey) {

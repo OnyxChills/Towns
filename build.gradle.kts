@@ -2,21 +2,18 @@ plugins {
     application
 }
 
-val lwjglVersion = "2.9.3"
-val windowsNatives: Configuration by configurations.creating
+val gdxVersion = "1.14.2"
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation("org.lwjgl.lwjgl:lwjgl:$lwjglVersion") { isTransitive = false }
-    implementation("org.slick2d:slick2d-core:1.0.2") { isTransitive = false }
-    implementation("org.jcraft:jorbis:0.0.17")
+    implementation("com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion")
+    runtimeOnly("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop")
     implementation("org.l33tlabs.twl:pngdecoder:1.0")
     implementation("net.java.dev.jna:jna:4.5.2")
     implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
-    windowsNatives("org.lwjgl.lwjgl:lwjgl-platform:$lwjglVersion:natives-windows") { isTransitive = false }
 }
 
 java {
@@ -53,20 +50,9 @@ val gameFolder by tasks.registering(Copy::class) {
     into(layout.buildDirectory.dir("game"))
 }
 
-val nativesFolder by tasks.registering(Copy::class) {
-    val os = System.getProperty("os.name").lowercase()
-    val platform = if (os.contains("win")) "windows" else if (os.contains("mac")) "osx" else "linux"
-    val natives = configurations.detachedConfiguration(
-        dependencies.create("org.lwjgl.lwjgl:lwjgl-platform:$lwjglVersion:natives-$platform")
-    )
-    from({ natives.map { zipTree(it) } }) { exclude("META-INF/**") }
-    into(layout.buildDirectory.dir("natives"))
-}
-
 tasks.named<JavaExec>("run") {
-    dependsOn(gameFolder, nativesFolder)
+    dependsOn(gameFolder)
     workingDir = layout.buildDirectory.dir("game").get().asFile
-    systemProperty("java.library.path", layout.buildDirectory.dir("natives").get().asFile.path)
     for (name in listOf("towns.debug", "towns.steamFolder", "towns.userHome")) {
         System.getProperty(name)?.let { systemProperty(name, it) }
     }
@@ -94,8 +80,7 @@ val windowsRuntime by tasks.registering(Exec::class) {
 }
 
 // ONNX Runtime upscales the art. Its jar holds the libraries for every system,
-// which would triple the size of the download, so only the Windows ones go in,
-// next to the other libraries.
+// which would triple the size of the download, so only the Windows ones go in.
 val onnxRuntimeFiles = files(configurations.runtimeClasspath).filter { it.name.startsWith("onnxruntime") }
 val onnxRuntimeJar by tasks.registering(Jar::class) {
     archiveFileName = "onnxruntime.jar"
@@ -104,6 +89,9 @@ val onnxRuntimeJar by tasks.registering(Jar::class) {
         exclude("ai/onnxruntime/native/**", "META-INF/MANIFEST.MF")
     }
 }
+
+// LWJGL, which libGDX uses, has one jar for each system
+val otherSystem = Regex("lwjgl.*-natives-(?!windows\\.jar).*")
 
 tasks.register<Zip>("windowsZip") {
     group = "distribution"
@@ -115,11 +103,10 @@ tasks.register<Zip>("windowsZip") {
         from("LICENSE")
         into("app") {
             from(tasks.jar)
-            from(configurations.runtimeClasspath.map { files -> files.filter { !it.name.startsWith("onnxruntime") } })
+            from(configurations.runtimeClasspath.map { files -> files.filter { !it.name.startsWith("onnxruntime") && !it.name.matches(otherSystem) } })
             from(onnxRuntimeJar)
         }
         into("natives") {
-            from({ windowsNatives.map { zipTree(it) } }) { include("*64.dll") }
             from({ onnxRuntimeFiles.map { zipTree(it).matching { include("ai/onnxruntime/native/win-x64/*.dll") }.files } })
         }
         // Not build/game: once the game has run, that holds the original art.

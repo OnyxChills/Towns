@@ -91,7 +91,6 @@ public class ImagesPanel {
 			// setMaxFlowReaded (getCurrentFlowIndex ());
 			// }
 
-			UtilsGL.end ();
 			UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 			int iY = panelPoint.y + UtilFont.MAX_HEIGHT;
@@ -116,7 +115,6 @@ public class ImagesPanel {
 				}
 			}
 
-			UtilsGL.end ();
 
 			iCurrentTexture = tilePanel[0].getTextureID ();
 			UtilsGL.begin (iCurrentTexture);
@@ -169,7 +167,6 @@ public class ImagesPanel {
 			UIPanel.drawTile (tileNextDisabled, nextImagePoint);
 		}
 
-		UtilsGL.end ();
 	}
 
 
