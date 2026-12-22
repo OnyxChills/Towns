@@ -84,7 +84,10 @@ public class SmartMenu implements Externalizable {
     // Only for menus that are never saved
     private transient MenuControl control;
     private transient String value;
-    private transient SmartMenu deleteMenu;
+    private transient boolean window;
+    private transient SmartMenu mainButton;
+    private transient SmartMenu otherButton;
+    private transient String confirmation;
 
     public SmartMenu() {
         this(TYPE_NO_TYPE, null, null, null, null);
@@ -253,14 +256,47 @@ public class SmartMenu implements Externalizable {
     }
 
     /**
-     * @return the menu that the X at the right of the row opens, or null
+     * @return the button at the bottom of a category that replaces "Done", or null
      */
-    public SmartMenu getDeleteMenu() {
-        return deleteMenu;
+    public SmartMenu getMainButton() {
+        return mainButton;
     }
 
-    public void setDeleteMenu(SmartMenu deleteMenu) {
-        this.deleteMenu = deleteMenu;
+    public void setMainButton(SmartMenu mainButton) {
+        this.mainButton = mainButton;
+    }
+
+    /**
+     * @return a second button at the bottom of a category, or null
+     */
+    public SmartMenu getOtherButton() {
+        return otherButton;
+    }
+
+    public void setOtherButton(SmartMenu otherButton) {
+        this.otherButton = otherButton;
+    }
+
+    /**
+     * @return the text of a button that has to be pressed twice, after the first time, or null
+     */
+    public String getConfirmation() {
+        return confirmation;
+    }
+
+    public void setConfirmation(String confirmation) {
+        this.confirmation = confirmation;
+    }
+
+    /**
+     * @return true if the menus inside this one are the categories of a window
+     */
+    public boolean isWindow() {
+        return window;
+    }
+
+    public void setWindow(boolean window) {
+        this.window = window;
     }
 
     public void setMaintainOpen(boolean mOpen) {

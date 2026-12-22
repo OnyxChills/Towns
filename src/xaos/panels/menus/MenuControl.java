@@ -6,8 +6,6 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
-import xaos.utils.UtilFont;
-
 /**
  * A setting that can be changed in the row of a menu
  */
@@ -94,16 +92,5 @@ public final class MenuControl {
 
     public String getText() {
         return text.apply(getValue());
-    }
-
-    /**
-     * @return the width of the longest text
-     */
-    public int getTextWidth() {
-        int width = 0;
-        for (int i = min; i <= getMax(); i++) {
-            width = Math.max(width, UtilFont.getWidth(text.apply(i)));
-        }
-        return width;
     }
 }

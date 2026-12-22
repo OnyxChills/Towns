@@ -1,6 +1,5 @@
 package xaos.panels.menus;
 
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import xaos.main.Game;
@@ -10,7 +9,6 @@ import xaos.tiles.Tile;
 import xaos.utils.ColorGL;
 import xaos.utils.PanelStyle;
 import xaos.utils.UtilFont;
-import xaos.utils.UtilsAL;
 import xaos.utils.UtilsGL;
 
 /**
@@ -24,18 +22,11 @@ public class ContextMenu {
     private static final int ROW_HEIGHT = UtilFont.MAX_HEIGHT + 8;
     private static final int TITLE_HEIGHT = UtilFont.MAX_HEIGHT + 12;
     private static final int SEPARATOR_HEIGHT = 9;
-    /** Space between a text and the value or the arrow at its right */
-    private static final int VALUE_GAP = 24;
+    /** Space between a text and the arrow at its right */
+    private static final int ARROW_GAP = 24;
     private static final int ARROW_WIDTH = 4;
     private static final int MIN_WIDTH = 120;
     private static final int CENTERED_MIN_WIDTH = 240;
-
-    private static final int CHECKBOX_SIZE = 13;
-    private static final int SLIDER_WIDTH = 110;
-    private static final int SLIDER_HANDLE = 7;
-    /** Space between a slider and its value, or between a value and its arrows */
-    private static final int CONTROL_GAP = 10;
-    private static final int DELETE_SIZE = 7;
 
     private int x;
     private int y;
@@ -46,8 +37,8 @@ public class ContextMenu {
     private boolean pauseMenu;
     /** Where a menu in the middle of the window starts, or -1 */
     private int top = -1;
-    /** The slider that follows the mouse until its button is released, or null */
-    private SmartMenu draggedItem;
+    /** Shows the menu instead of this class if the menu is a category of a window, or null */
+    private MenuWindow window;
 
     public int getHeight() {
         return height;
@@ -63,8 +54,57 @@ public class ContextMenu {
 
     public void setSmartMenu(SmartMenu smartMenu) {
         this.smartMenu = smartMenu;
+        if (smartMenu != null && smartMenu.isWindow()) {
+            this.smartMenu = MenuWindow.getCategories(smartMenu).get(0);
+        }
+
+        SmartMenu parent = this.smartMenu == null ? null : this.smartMenu.getParent();
+        if (parent == null || !parent.isWindow()) {
+            window = null;
+        } else if (window == null || window.getRoot() != parent) {
+            window = new MenuWindow(this.smartMenu);
+        } else {
+            window.setCategory(this.smartMenu);
+        }
 
         resize();
+    }
+
+    /**
+     * Goes back to the menu that opened this one
+     *
+     * @return false if there is none
+     */
+    public boolean goBack() {
+        SmartMenu parent = window != null ? window.getRoot().getParent() : smartMenu.getParent();
+        if (parent == null) {
+            return false;
+        }
+        setSmartMenu(parent);
+        return true;
+    }
+
+    public boolean isWindow() {
+        return window != null;
+    }
+
+    public int getScroll() {
+        return window == null ? 0 : window.getScroll();
+    }
+
+    public void setScroll(int scroll) {
+        if (window != null) {
+            window.setScroll(scroll);
+        }
+    }
+
+    /**
+     * @param wheel movement of the mouse wheel, positive to go up
+     */
+    public void mouseWheel(int wheel) {
+        if (window != null) {
+            window.mouseWheel(wheel);
+        }
     }
 
     public int getWidth() {
@@ -113,10 +153,13 @@ public class ContextMenu {
     }
 
     public void render() {
-        if (isPauseMenu()) {
+        if (isPauseMenu() || isWindow()) {
             UtilsGL.fillRect(0, 0, UtilsGL.getWidth(), UtilsGL.getHeight(), ColorGL.BLACK, 0.45f);
         }
-        dragSlider();
+        if (isWindow()) {
+            window.render();
+            return;
+        }
         renderPanel();
 
         int mouseX = UtilsGL.getMouseX();
@@ -132,23 +175,15 @@ public class ContextMenu {
                 int iLine = iY + iHeight / 2;
                 UtilsGL.fillRect(x + PADDING + ROW_MARGIN, iLine, x + width - PADDING - ROW_MARGIN, iLine + 1, PanelStyle.COLOR_BORDER, 0.45f);
             } else if (iHeight > 0) {
-                if (i == iHovered && item.getType() != SmartMenu.TYPE_TEXT && isEnabled(item)) {
+                if (i == iHovered && item.getType() != SmartMenu.TYPE_TEXT) {
                     UtilsGL.fillRect(x + PADDING, iY, x + width - PADDING, iY + iHeight, PanelStyle.COLOR_HOVER, 0.25f);
                     UtilsGL.fillRect(x + PADDING, iY, x + PADDING + 2, iY + iHeight, PanelStyle.COLOR_HOVER, 1);
                 }
-                if (item.getType() == SmartMenu.TYPE_MENU) {
-                    renderArrow(getRight() - ARROW_WIDTH, iY + iHeight / 2, true, PanelStyle.COLOR_TITLE);
-                } else if (item.getControl() != null) {
-                    renderControl(item.getControl(), iY + iHeight / 2, i == iHovered ? mouseX : -1);
-                }
-                if (item.getDeleteMenu() != null) {
-                    boolean bOnDelete = i == iHovered && isOnDelete(mouseX);
-                    int iX = getRight() - DELETE_SIZE;
-                    int iTop = iY + (iHeight - DELETE_SIZE) / 2;
-                    for (int j = 0; j < DELETE_SIZE; j++) {
-                        ColorGL color = bOnDelete ? PanelStyle.COLOR_BAD : PanelStyle.COLOR_INFO;
-                        UtilsGL.fillRect(iX + j, iTop + j, iX + j + 1, iTop + j + 1, color, 1);
-                        UtilsGL.fillRect(iX + j, iTop + DELETE_SIZE - 1 - j, iX + j + 1, iTop + DELETE_SIZE - j, color, 1);
+                if (hasArrow(item)) {
+                    int iArrowX = x + width - PADDING - ROW_MARGIN - ARROW_WIDTH;
+                    int iMiddle = iY + iHeight / 2;
+                    for (int j = 0; j < ARROW_WIDTH; j++) {
+                        UtilsGL.fillRect(iArrowX + j, iMiddle - ARROW_WIDTH + j, iArrowX + j + 1, iMiddle + ARROW_WIDTH - j, PanelStyle.COLOR_TITLE, 1);
                     }
                 }
             }
@@ -168,22 +203,6 @@ public class ContextMenu {
             if (getRowHeight(i) == ROW_HEIGHT) {
                 int iTextY = iY + (ROW_HEIGHT - UtilFont.MAX_HEIGHT) / 2;
                 UtilsGL.drawString(item.getName(), x + PADDING + ROW_MARGIN, iTextY, getTextColor(item));
-                String sValue = getValue(item);
-                int iValueX = getRight() - UtilFont.getWidth(sValue);
-                ColorGL valueColor = PanelStyle.COLOR_TITLE;
-                if (item.getControl() != null) {
-                    if (item.getControl().getKind() == MenuControl.Kind.CHOICE) {
-                        // Between the arrows
-                        iValueX = getRight() - (getControlWidth(item.getControl()) + UtilFont.getWidth(sValue)) / 2;
-                    }
-                    if (!item.getControl().isEnabled()) {
-                        valueColor = PanelStyle.COLOR_DISABLED;
-                    }
-                } else if (item.getDeleteMenu() != null) {
-                    iValueX -= DELETE_SIZE + VALUE_GAP;
-                    valueColor = PanelStyle.COLOR_INFO;
-                }
-                UtilsGL.drawString(sValue, iValueX, iTextY, valueColor);
             }
             iY += getRowHeight(i);
         }
@@ -198,122 +217,10 @@ public class ContextMenu {
     }
 
     /**
-     * @return where the content of the rows ends
+     * @return true if the item opens another menu like this one
      */
-    private int getRight() {
-        return x + width - PADDING - ROW_MARGIN;
-    }
-
-    private static void renderArrow(int arrowX, int middle, boolean toTheRight, ColorGL color) {
-        for (int i = 0; i < ARROW_WIDTH; i++) {
-            int iSize = toTheRight ? ARROW_WIDTH - i : i + 1;
-            UtilsGL.fillRect(arrowX + i, middle - iSize, arrowX + i + 1, middle + iSize, color, 1);
-        }
-    }
-
-    /**
-     * @param mouseX X of the mouse if it's on the row, or -1
-     */
-    private void renderControl(MenuControl control, int middle, int mouseX) {
-        int iRight = getRight();
-        int iLeft = iRight - getControlWidth(control);
-        ColorGL color = control.isEnabled() ? PanelStyle.COLOR_TITLE : PanelStyle.COLOR_DISABLED;
-        ColorGL border = control.isEnabled() ? PanelStyle.COLOR_BORDER : PanelStyle.COLOR_DISABLED;
-
-        if (control.getKind() == MenuControl.Kind.CHECKBOX) {
-            int iTop = middle - CHECKBOX_SIZE / 2;
-            UtilsGL.fillRect(iLeft, iTop, iRight, iTop + CHECKBOX_SIZE, border, 1);
-            UtilsGL.fillRect(iLeft + 1, iTop + 1, iRight - 1, iTop + CHECKBOX_SIZE - 1, control.getValue() == 1 ? color : ColorGL.BLACK, control.getValue() == 1 ? 1 : 0.6f);
-            if (control.getValue() == 1) {
-                // A tick, from left to right
-                for (int i = 0; i < 7; i++) {
-                    int iY = iTop + (i < 3 ? 5 + i : 9 - i);
-                    UtilsGL.fillRect(iLeft + 3 + i, iY, iLeft + 4 + i, iY + 3, ColorGL.BLACK, 0.85f);
-                }
-            }
-        } else if (control.getKind() == MenuControl.Kind.SLIDER) {
-            int iHandle = iLeft + Math.round((float) (SLIDER_WIDTH - SLIDER_HANDLE) * (control.getValue() - control.getMin()) / (control.getMax() - control.getMin()));
-            UtilsGL.fillRect(iLeft, middle - 2, iLeft + SLIDER_WIDTH, middle + 2, border, 0.45f);
-            UtilsGL.fillRect(iLeft, middle - 2, iHandle, middle + 2, color, 0.8f);
-            UtilsGL.fillRect(iHandle, middle - 7, iHandle + SLIDER_HANDLE, middle + 7, ColorGL.BLACK, 1);
-            UtilsGL.fillRect(iHandle + 1, middle - 6, iHandle + SLIDER_HANDLE - 1, middle + 6, color, 1);
-        } else {
-            boolean bPrevious = control.getValue() > control.getMin();
-            boolean bNext = control.getValue() < control.getMax();
-            int iCenter = (iLeft + iRight) / 2;
-            renderArrow(iLeft, middle, false, getArrowColor(bPrevious, mouseX >= iLeft - VALUE_GAP / 2 && mouseX < iCenter));
-            renderArrow(iRight - ARROW_WIDTH, middle, true, getArrowColor(bNext, mouseX >= iCenter));
-        }
-    }
-
-    private static ColorGL getArrowColor(boolean canBeUsed, boolean hovered) {
-        if (!canBeUsed) {
-            return PanelStyle.COLOR_DISABLED;
-        }
-        return hovered ? PanelStyle.COLOR_TEXT : PanelStyle.COLOR_TITLE;
-    }
-
-    private static int getControlWidth(MenuControl control) {
-        switch (control.getKind()) {
-            case CHECKBOX:
-                return CHECKBOX_SIZE;
-            case SLIDER:
-                return SLIDER_WIDTH + CONTROL_GAP + control.getTextWidth();
-            default:
-                return Math.max(SLIDER_WIDTH, control.getTextWidth() + 2 * (ARROW_WIDTH + CONTROL_GAP));
-        }
-    }
-
-    private static boolean isEnabled(SmartMenu item) {
-        return item.getControl() == null || item.getControl().isEnabled();
-    }
-
-    /**
-     * @param mouseX X of the mouse in the window
-     */
-    private boolean isOnDelete(int mouseX) {
-        return mouseX >= getRight() - DELETE_SIZE - VALUE_GAP / 2;
-    }
-
-    /**
-     * @param mouseX X of the mouse in the window
-     */
-    private void controlPressed(SmartMenu item, int mouseX) {
-        MenuControl control = item.getControl();
-        if (!control.isEnabled()) {
-            return;
-        }
-
-        int iLeft = getRight() - getControlWidth(control);
-        if (control.getKind() == MenuControl.Kind.CHECKBOX) {
-            UtilsAL.play(UtilsAL.SOURCE_FX_CLICK);
-            control.setValue(1 - control.getValue());
-        } else if (mouseX >= iLeft - VALUE_GAP / 2) {
-            if (control.getKind() == MenuControl.Kind.CHOICE) {
-                UtilsAL.play(UtilsAL.SOURCE_FX_CLICK);
-                control.setValue(control.getValue() + (mouseX < (iLeft + getRight()) / 2 ? -1 : 1));
-            } else if (mouseX < iLeft + SLIDER_WIDTH + CONTROL_GAP / 2) {
-                draggedItem = item;
-                setSlider(control, mouseX);
-            }
-        }
-    }
-
-    private void setSlider(MenuControl control, int mouseX) {
-        int iFirst = getRight() - getControlWidth(control) + SLIDER_HANDLE / 2;
-        float fPosition = (float) (mouseX - iFirst) / (SLIDER_WIDTH - SLIDER_HANDLE);
-        control.setValue(control.getMin() + Math.round(fPosition * (control.getMax() - control.getMin())));
-    }
-
-    private void dragSlider() {
-        if (draggedItem == null) {
-            return;
-        }
-        if (Mouse.isButtonDown(0) && smartMenu.getItems().contains(draggedItem)) {
-            setSlider(draggedItem.getControl(), UtilsGL.getMouseX());
-        } else {
-            draggedItem = null;
-        }
+    private static boolean hasArrow(SmartMenu item) {
+        return item.getType() == SmartMenu.TYPE_MENU && !item.isWindow();
     }
 
     private void renderPanel() {
@@ -387,33 +294,10 @@ public class ContextMenu {
         return -1;
     }
 
-    private static String getValue(SmartMenu item) {
-        if (item.getControl() != null) {
-            return item.getControl().getText();
-        }
-        return item.getValue() == null ? "" : item.getValue(); //$NON-NLS-1$
-    }
-
-    /**
-     * @return the width of what a row shows at its right, or 0
-     */
-    private static int getValueWidth(SmartMenu item) {
-        if (item.getControl() != null) {
-            return getControlWidth(item.getControl());
-        }
-        if (item.getType() == SmartMenu.TYPE_MENU) {
-            return ARROW_WIDTH;
-        }
-        return UtilFont.getWidth(getValue(item)) + (item.getDeleteMenu() != null ? VALUE_GAP + DELETE_SIZE : 0);
-    }
-
     /**
      * Softer versions of the colors that the game gives to the items
      */
     private ColorGL getTextColor(SmartMenu item) {
-        if (!isEnabled(item)) {
-            return PanelStyle.COLOR_DISABLED;
-        }
         ColorGL color = PanelStyle.soften(item.getColor());
         if (color == PanelStyle.COLOR_TEXT) {
             boolean bInfo = item.getType() == SmartMenu.TYPE_TEXT || CommandPanel.COMMAND_BACK.equals(item.getCommand()) || (!isPauseMenu() && CommandPanel.COMMAND_CLOSE_CONTEXT.equals(item.getCommand()));
@@ -423,20 +307,24 @@ public class ContextMenu {
     }
 
     public void mousePressed(int x, int y) {
-        int iIndex = getItemAt(x, y);
-        SmartMenu item = iIndex == -1 ? null : smartMenu.getItems().get(iIndex);
-        if (item != null && item.getControl() != null) {
-            controlPressed(item, this.x + x);
-        } else if (item != null && item.getDeleteMenu() != null && isOnDelete(this.x + x)) {
-            UtilsAL.play(UtilsAL.SOURCE_FX_CLICK);
-            setSmartMenu(item.getDeleteMenu());
-        } else {
-            setSmartMenu(smartMenu.itemPressed(iIndex));
+        if (isWindow()) {
+            setSmartMenu(window.mousePressed(this.x + x, this.y + y));
+            return;
         }
+        setSmartMenu(smartMenu.itemPressed(getItemAt(x, y)));
     }
 
     public void resize() {
         if (getSmartMenu() == null) {
+            return;
+        }
+
+        if (isWindow()) {
+            window.resize();
+            setX(window.getX());
+            setY(window.getY());
+            setWidth(window.getWidth());
+            setHeight(window.getHeight());
             return;
         }
 
@@ -456,9 +344,8 @@ public class ContextMenu {
                 continue;
             }
             int iItemWidth = UtilFont.getWidth(item.getName());
-            int iValueWidth = getValueWidth(item);
-            if (iValueWidth > 0) {
-                iItemWidth += VALUE_GAP + iValueWidth;
+            if (hasArrow(item)) {
+                iItemWidth += ARROW_GAP + ARROW_WIDTH;
             }
             iWidth = Math.max(iWidth, iItemWidth);
         }

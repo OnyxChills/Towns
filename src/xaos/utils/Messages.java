@@ -58,6 +58,10 @@ public final class Messages {
         Game.exitToMainMenu();
     }
 
+    public static boolean exists(String key) {
+        return RESOURCE_BUNDLE.containsKey(key);
+    }
+
     public static String getString(String key) {
         try {
             return RESOURCE_BUNDLE.getString(key);

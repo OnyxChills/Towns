@@ -54,6 +54,7 @@ public final class CommandPanel {
     // MAIN MENU
     public static String COMMAND_MM_NEWGAME = "NEWGAME"; //$NON-NLS-1$
     public static String COMMAND_MM_NEWGAME_SET_SAVE_NAME = "NEWGAMESETSAVENAME"; //$NON-NLS-1$
+    public static final String COMMAND_MM_NEWGAME_START = "NEWGAMESTART"; //$NON-NLS-1$
     public static String COMMAND_MM_CONTINUEGAME = "CONTINUEGAME"; //$NON-NLS-1$
     public static String COMMAND_MM_DELETEGAME = "DELETEGAME"; //$NON-NLS-1$
     public static String COMMAND_MM_DELETE_ERROR = "MMDELETEERROR"; //$NON-NLS-1$
@@ -895,7 +896,6 @@ public final class CommandPanel {
                 }
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.4"), null, COMMAND_SAVE, null)); //$NON-NLS-1$
                 SmartMenu smOptions = OptionsMenu.create(smExit, false);
-                OptionsMenu.addBack(smOptions);
                 smExit.addItem(smOptions);
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.7"), null, COMMAND_BURY, null)); //$NON-NLS-1$
                 if (TownsProperties.RAID_TEST) {
@@ -926,9 +926,9 @@ public final class CommandPanel {
 //			} else if (sCommand.equals (COMMAND_SAVE_OPTIONS)) {
 //				Utils.saveOptions ();
             } else if (sCommand.equals(COMMAND_MM_NEWGAME_SET_SAVE_NAME)) {
-                MainMenuPanel.useBuryTemporary = MainMenuPanel.useBuriedTowns();
-                Game.setServerToUse(MainMenuPanel.getBuriedTownsServer());
-                Game.getPanelMainMenu().setSettingSavegameName(true, sParameter, sParameter2);
+                Game.getPanelMainMenu().setSettingSavegameName(true);
+            } else if (sCommand.equals(COMMAND_MM_NEWGAME_START)) {
+                Game.getPanelMainMenu().startGame(sParameter, sParameter2);
             } else if (sCommand.equals(COMMAND_MM_NEWGAME)) {
             	// If the campaign/mission folder contains a "save.zip", then we will just load that one and set the missionData on campaigns.xml
             	ArrayList<String> alPaths = Utils.getPathToFile ("save.zip", sParameter, sParameter2); //$NON-NLS-1$

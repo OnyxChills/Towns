@@ -1121,7 +1121,7 @@ public final class Game {
 						// Context menú, miramos donde clica
 						if (mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ())) {
 							getCurrentContextMenu ().mousePressed (mouseX - getCurrentContextMenu ().getX (), mouseY - getCurrentContextMenu ().getY ());
-						} else {
+						} else if (!getCurrentContextMenu ().isWindow ()) {
 							// Cierra el menú
 							deleteCurrentContextMenu ();
 						}
@@ -1166,22 +1166,23 @@ public final class Game {
 			}
 
 			// Wheel
-			if (isPauseMenuOpen ()) {
-				continue;
-			}
-			if (Mouse.getEventDWheel () > 0) {
+			if (Mouse.getEventDWheel () != 0) {
 				if (getPanelMainMenu ().isActive ()) {
+					getPanelMainMenu ().mouseWheel (Mouse.getEventDWheel ());
 					continue;
 				}
+				if (isPauseMenuOpen ()) {
+					getCurrentContextMenu ().mouseWheel (Mouse.getEventDWheel ());
+					continue;
+				}
+			}
+			if (Mouse.getEventDWheel () > 0) {
 				if (isControlDown ()) {
 					MainPanel.zoom (true, mouseX, mouseY);
 				} else {
 					world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_UP);
 				}
 			} else if (Mouse.getEventDWheel () < 0) {
-				if (getPanelMainMenu ().isActive ()) {
-					continue;
-				}
 				if (isControlDown ()) {
 					MainPanel.zoom (false, mouseX, mouseY);
 				} else {
@@ -1270,12 +1271,9 @@ public final class Game {
 				} else {
 					if (iKEY == Keyboard.KEY_ESCAPE && getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 						// Back al contextMenu
-						if (currentContextMenu.getSmartMenu ().getParent () == null) {
+						if (!currentContextMenu.goBack ()) {
 							// No hay back posible, lo borramos
 							deleteCurrentContextMenu ();
-						} else {
-							// Back
-							currentContextMenu.setSmartMenu (currentContextMenu.getSmartMenu ().getParent ());
 						}
 						// } else if (iKEY == Keyboard.KEY_ESCAPE && getCurrentState() == STATE_SHOWING_INFO_PANEL) {
 						// closeInfoPanel();

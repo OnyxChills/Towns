@@ -25,10 +25,8 @@ import xaos.panels.menus.MenuControl;
 import xaos.panels.menus.OptionsMenu;
 import xaos.panels.menus.SmartMenu;
 import xaos.utils.ColorGL;
-import xaos.utils.LanguageData;
 import xaos.utils.Log;
 import xaos.utils.Messages;
-import xaos.utils.Point3D;
 import xaos.utils.TextureData;
 import xaos.utils.UtilFont;
 import xaos.utils.Utils;
@@ -70,14 +68,15 @@ public final class MainMenuPanel implements Runnable {
     private static final int BURIED_TOWNS_LOCAL = 1;
     private static int buriedTowns = BURIED_TOWNS_NONE;
 
+    /** Name for the next new game, or null for a name that isn't used yet */
+    private String newGameName;
+
     public static ColorGL startingGameColor;
     private String loadingText = new String();
 
     private boolean settingSavegameName = false;
     private int settingHotkey = 0; // Entero, 0 = cerrado, 1 = abierto y seteando la primera hotkey, 2 = abierto y seteando la segunda hotkey
     private boolean settingNewServer = false;
-    private String saveGameCampaignID;
-    private String saveGameMissionID;
 
     private String errorToShow = null;
 
@@ -151,8 +150,11 @@ public final class MainMenuPanel implements Runnable {
 
         ArrayList<CampaignData> alCampaigns = CampaignManager.getCampaigns();
         if (alCampaigns != null && alCampaigns.size() > 0) {
-            mainMenu.addItem(createMissionsMenu(mainMenu, alCampaigns, true));
-            mainMenu.addItem(createMissionsMenu(mainMenu, alCampaigns, false));
+            for (SmartMenu missions : new SmartMenu[] { createMissionsMenu(mainMenu, alCampaigns, true), createMissionsMenu(mainMenu, alCampaigns, false) }) {
+                if (missions.getItems().size() > 0) {
+                    mainMenu.addItem(missions);
+                }
+            }
         }
         ArrayList<File> alSavegames = Utils.getSaveFiles();
         if (alSavegames != null && alSavegames.size() > 0) {
@@ -166,11 +168,6 @@ public final class MainMenuPanel implements Runnable {
 
         SmartMenu options = OptionsMenu.create(mainMenu, true);
         options.addItem(createControlsMenu(options));
-        ArrayList<LanguageData> alLanguages = Utils.getLanguages();
-        if (alLanguages != null && alLanguages.size() > 1) {
-            options.addItem(createLanguageMenu(options, alLanguages));
-        }
-        OptionsMenu.addBack(options);
         mainMenu.addItem(options);
         mainMenu.addItem(createCreditsMenu(mainMenu));
         OptionsMenu.addSeparator(mainMenu);
@@ -187,8 +184,10 @@ public final class MainMenuPanel implements Runnable {
      */
     public void refreshMenu() {
         ArrayList<Integer> page = getOpenPage();
+        int iScroll = menu.getScroll();
         createMenu();
         openPage(page);
+        menu.setScroll(iScroll);
     }
 
     /**
@@ -236,28 +235,57 @@ public final class MainMenuPanel implements Runnable {
     }
 
     /**
+     * @return a window with a single page, so without categories
+     */
+    private static SmartMenu createWindow(SmartMenu page) {
+        SmartMenu window = createWindow(page.getName(), page.getParent());
+        page.setParent(window);
+        window.addItem(page);
+        return window;
+    }
+
+    private static SmartMenu createWindow(String name, SmartMenu parent) {
+        SmartMenu window = new SmartMenu(SmartMenu.TYPE_MENU, name, parent, null, null);
+        window.setWindow(true);
+        return window;
+    }
+
+    /**
      * The maps of a new game, or the tutorials
      */
-    private static SmartMenu createMissionsMenu(SmartMenu parent, ArrayList<CampaignData> alCampaigns, boolean bTutorial) {
-        SmartMenu page = OptionsMenu.createPage(bTutorial ? "MainMenuPanel.82" : "MainMenuPanel.53", parent); //$NON-NLS-1$ //$NON-NLS-2$
-        if (!bTutorial) {
-            OptionsMenu.addRaidDifficulty(page);
-            if (Game.isAllowBury()) {
-                buriedTowns = Math.min(buriedTowns, Game.getServerNames().size() + BURIED_TOWNS_LOCAL);
-                OptionsMenu.add(page, "OptionsMenu.3", MenuControl.choice(() -> Game.getServerNames().size() + BURIED_TOWNS_LOCAL, () -> buriedTowns, value -> buriedTowns = value, MainMenuPanel::getBuriedTownsText)); //$NON-NLS-1$
-            }
-            OptionsMenu.addSeparator(page);
-            OptionsMenu.addHeader(page, "OptionsMenu.4"); //$NON-NLS-1$
-        }
+    private SmartMenu createMissionsMenu(SmartMenu parent, ArrayList<CampaignData> alCampaigns, boolean bTutorial) {
+        SmartMenu window = createWindow(Messages.getString(bTutorial ? "MainMenuPanel.82" : "MainMenuPanel.53"), parent); //$NON-NLS-1$ //$NON-NLS-2$
         for (CampaignData campaign : alCampaigns) {
             if (campaign.isTutorial() != bTutorial) {
                 continue;
             }
             for (MissionData mission : campaign.getMissions()) {
-                page.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, mission.getName(), null, CommandPanel.COMMAND_MM_NEWGAME_SET_SAVE_NAME, campaign.getId(), mission.getId()));
+                window.addItem(createMissionPage(window, campaign, mission));
             }
         }
-        OptionsMenu.addBack(page);
+        return window;
+    }
+
+    private SmartMenu createMissionPage(SmartMenu window, CampaignData campaign, MissionData mission) {
+        SmartMenu page = new SmartMenu(SmartMenu.TYPE_MENU, mission.getName(), window, null, null);
+        page.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mission.getName(), null, null, null, null, null, Color.YELLOW));
+        String sInfoKey = "MapInfo." + (campaign.isTutorial() ? "tutorial" : mission.getId()); //$NON-NLS-1$ //$NON-NLS-2$
+        if (Messages.exists(sInfoKey)) {
+            page.addItem(createText(Messages.getString(sInfoKey)));
+            OptionsMenu.addSeparator(page);
+        }
+
+        SmartMenu name = createItem(Messages.getString("OptionsMenu.10"), CommandPanel.COMMAND_MM_NEWGAME_SET_SAVE_NAME, null); //$NON-NLS-1$
+        name.setValue(getNewGameName());
+        page.addItem(name);
+        if (!campaign.isTutorial()) {
+            OptionsMenu.addRaidDifficulty(page);
+            if (Game.isAllowBury()) {
+                buriedTowns = Math.min(buriedTowns, Game.getServerNames().size() + BURIED_TOWNS_LOCAL);
+                OptionsMenu.add(page, "OptionsMenu.3", MenuControl.choice(() -> Game.getServerNames().size() + BURIED_TOWNS_LOCAL, () -> buriedTowns, value -> buriedTowns = value, MainMenuPanel::getBuriedTownsText)); //$NON-NLS-1$
+            }
+        }
+        page.setMainButton(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("OptionsMenu.4"), null, CommandPanel.COMMAND_MM_NEWGAME_START, campaign.getId(), mission.getId())); //$NON-NLS-1$
         return page;
     }
 
@@ -268,33 +296,27 @@ public final class MainMenuPanel implements Runnable {
         return value == BURIED_TOWNS_LOCAL ? Messages.getString("OptionsMenu.6") : Game.getServerNames().get(value - BURIED_TOWNS_LOCAL - 1); //$NON-NLS-1$
     }
 
-    public static boolean useBuriedTowns() {
-        return buriedTowns != BURIED_TOWNS_NONE;
-    }
-
     /**
      * @return the server that the buried towns come from, or -1
      */
-    public static int getBuriedTownsServer() {
+    private static int getBuriedTownsServer() {
         return buriedTowns > BURIED_TOWNS_LOCAL ? buriedTowns - BURIED_TOWNS_LOCAL - 1 : -1;
     }
 
     private static SmartMenu createSavedGamesMenu(SmartMenu parent, ArrayList<File> alSavegames) {
-        SmartMenu page = OptionsMenu.createPage("MainMenuPanel.38", parent); //$NON-NLS-1$
+        SmartMenu window = createWindow(Messages.getString("MainMenuPanel.38"), parent); //$NON-NLS-1$
         for (File file : alSavegames) {
             String sName = Utils.removeExtension(file.getName());
-            SmartMenu item = createItem(sName, CommandPanel.COMMAND_MM_CONTINUEGAME, file.getName());
-            item.setValue(getDateText(file.lastModified()));
-
-            SmartMenu delete = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.49") + sName, page, null, null); //$NON-NLS-1$
-            delete.addItem(createText(Messages.getString("MainMenuPanel.54"))); //$NON-NLS-1$
-            delete.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.55") + sName, null, CommandPanel.COMMAND_MM_DELETEGAME, file.getName(), null, null, Color.RED)); //$NON-NLS-1$
-            OptionsMenu.addBack(delete);
-            item.setDeleteMenu(delete);
-            page.addItem(item);
+            SmartMenu page = new SmartMenu(SmartMenu.TYPE_MENU, sName, window, null, null);
+            page.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, sName, null, null, null, null, null, Color.YELLOW));
+            page.addItem(createText(Messages.getString("OptionsMenu.11") + getDateText(file.lastModified()))); //$NON-NLS-1$
+            page.setMainButton(createItem(Messages.getString("OptionsMenu.12"), CommandPanel.COMMAND_MM_CONTINUEGAME, file.getName())); //$NON-NLS-1$
+            SmartMenu delete = createItem(Messages.getString("OptionsMenu.13"), CommandPanel.COMMAND_MM_DELETEGAME, file.getName()); //$NON-NLS-1$
+            delete.setConfirmation(Messages.getString("OptionsMenu.14")); //$NON-NLS-1$
+            page.setOtherButton(delete);
+            window.addItem(page);
         }
-        OptionsMenu.addBack(page);
-        return page;
+        return window;
     }
 
     private static String getDateText(long lTime) {
@@ -322,10 +344,8 @@ public final class MainMenuPanel implements Runnable {
         } else {
             page.addItem(createText(Messages.getString("MainMenuPanel.60"))); //$NON-NLS-1$
         }
-        OptionsMenu.addSeparator(page);
-        page.addItem(createItem(Messages.getString("MainMenuPanel.70"), CommandPanel.COMMAND_OPEN_FOLDER, Game.getUserFolder() + Game.getFileSeparator() + Game.MODS_FOLDER1 + Game.getFileSeparator())); //$NON-NLS-1$
-        OptionsMenu.addBack(page);
-        return page;
+        page.setOtherButton(createItem(Messages.getString("MainMenuPanel.70"), CommandPanel.COMMAND_OPEN_FOLDER, Game.getUserFolder() + Game.getFileSeparator() + Game.MODS_FOLDER1 + Game.getFileSeparator())); //$NON-NLS-1$
+        return createWindow(page);
     }
 
     private static SmartMenu createServersMenu(SmartMenu parent) {
@@ -333,52 +353,40 @@ public final class MainMenuPanel implements Runnable {
         ArrayList<String> alServerNames = Game.getServerNames();
         if (alServerNames.size() > 0) {
             for (int i = 0; i < alServerNames.size(); i++) {
-                page.addItem(createItem(Messages.getString("MainMenuPanel.73") + alServerNames.get(i), CommandPanel.COMMAND_SERVER_REMOVE, Game.getServers().get(i))); //$NON-NLS-1$
+                SmartMenu server = createItem(alServerNames.get(i), CommandPanel.COMMAND_SERVER_REMOVE, Game.getServers().get(i));
+                server.setValue(Messages.getString("MainMenuPanel.73")); //$NON-NLS-1$
+                page.addItem(server);
             }
         } else {
             page.addItem(createText(Messages.getString("MainMenuPanel.74"))); //$NON-NLS-1$
         }
-        OptionsMenu.addSeparator(page);
-        page.addItem(createItem(Messages.getString("MainMenuPanel.75"), CommandPanel.COMMAND_SERVER_ADD, null)); //$NON-NLS-1$
-        OptionsMenu.addBack(page);
-        return page;
+        page.setOtherButton(createItem(Messages.getString("MainMenuPanel.75"), CommandPanel.COMMAND_SERVER_ADD, null)); //$NON-NLS-1$
+        return createWindow(page);
     }
 
     private static SmartMenu createControlsMenu(SmartMenu parent) {
         SmartMenu page = OptionsMenu.createPage("MainMenuPanel.41", parent); //$NON-NLS-1$
-        addKeysMenu(page, "MainMenuPanel.43", UtilsKeyboard.FN_UP, UtilsKeyboard.FN_DOWN, UtilsKeyboard.FN_LEFT, UtilsKeyboard.FN_RIGHT, //$NON-NLS-1$
+        addKeys(page, "MainMenuPanel.43", UtilsKeyboard.FN_UP, UtilsKeyboard.FN_DOWN, UtilsKeyboard.FN_LEFT, UtilsKeyboard.FN_RIGHT, //$NON-NLS-1$
                 UtilsKeyboard.FN_LEVEL_UP, UtilsKeyboard.FN_LEVEL_DOWN, UtilsKeyboard.FN_ZOOM_IN, UtilsKeyboard.FN_ZOOM_OUT);
-        addKeysMenu(page, "MainMenuPanel.44", UtilsKeyboard.FN_SHOW_MISSION, UtilsKeyboard.FN_SHOW_STOCK, UtilsKeyboard.FN_SHOW_PRIORITIES, UtilsKeyboard.FN_SHOW_TRADE); //$NON-NLS-1$
-        addKeysMenu(page, "MainMenuPanel.45", UtilsKeyboard.FN_NEXT_CITIZEN, UtilsKeyboard.FN_PREVIOUS_CITIZEN, UtilsKeyboard.FN_NEXT_SOLDIER, //$NON-NLS-1$
+        addKeys(page, "MainMenuPanel.44", UtilsKeyboard.FN_SHOW_MISSION, UtilsKeyboard.FN_SHOW_STOCK, UtilsKeyboard.FN_SHOW_PRIORITIES, UtilsKeyboard.FN_SHOW_TRADE); //$NON-NLS-1$
+        addKeys(page, "MainMenuPanel.45", UtilsKeyboard.FN_NEXT_CITIZEN, UtilsKeyboard.FN_PREVIOUS_CITIZEN, UtilsKeyboard.FN_NEXT_SOLDIER, //$NON-NLS-1$
                 UtilsKeyboard.FN_PREVIOUS_SOLDIER, UtilsKeyboard.FN_NEXT_HERO, UtilsKeyboard.FN_PREVIOUS_HERO);
-        addKeysMenu(page, "MainMenuPanel.61", UtilsKeyboard.FN_BOT_1, UtilsKeyboard.FN_BOT_2, UtilsKeyboard.FN_BOT_3, UtilsKeyboard.FN_BOT_4, UtilsKeyboard.FN_BOT_5, //$NON-NLS-1$
+        addKeys(page, "MainMenuPanel.61", UtilsKeyboard.FN_BOT_1, UtilsKeyboard.FN_BOT_2, UtilsKeyboard.FN_BOT_3, UtilsKeyboard.FN_BOT_4, UtilsKeyboard.FN_BOT_5, //$NON-NLS-1$
                 UtilsKeyboard.FN_BOT_6, UtilsKeyboard.FN_BOT_7, UtilsKeyboard.FN_BOT_8, UtilsKeyboard.FN_BOT_9, UtilsKeyboard.FN_BOT_10);
-        addKeysMenu(page, "MainMenuPanel.46", UtilsKeyboard.FN_PAUSE, UtilsKeyboard.FN_SPEED_UP, UtilsKeyboard.FN_SPEED_DOWN, UtilsKeyboard.FN_TOGGLE_FULLSCREEN, //$NON-NLS-1$
+        addKeys(page, "MainMenuPanel.46", UtilsKeyboard.FN_PAUSE, UtilsKeyboard.FN_SPEED_UP, UtilsKeyboard.FN_SPEED_DOWN, UtilsKeyboard.FN_TOGGLE_FULLSCREEN, //$NON-NLS-1$
                 UtilsKeyboard.FN_TOGGLE_FLAT_MOUSE, UtilsKeyboard.FN_TOGGLE_3D_MOUSE, UtilsKeyboard.FN_TOGGLE_GRID, UtilsKeyboard.FN_TOGGLE_MINIBLOCKS,
                 UtilsKeyboard.FN_TOGGLE_HIDE_UI, UtilsKeyboard.FN_TOGGLE_ITEM_BUILD_FACE, UtilsKeyboard.FN_SCREENSHOT);
-        OptionsMenu.addBack(page);
         return page;
     }
 
-    private static void addKeysMenu(SmartMenu parent, String nameKey, int... functions) {
-        SmartMenu page = OptionsMenu.createPage(nameKey, parent);
+    private static void addKeys(SmartMenu page, String nameKey, int... functions) {
+        OptionsMenu.addHeader(page, nameKey);
         for (int iFN : functions) {
             SmartMenu item = createItem(UtilsKeyboard.getFNHumanString(iFN), CommandPanel.COMMAND_CHANGE_HOTKEY, Integer.toString(iFN));
             item.setValue(UtilsKeyboard.getKeyNames(iFN));
             page.addItem(item);
         }
-        OptionsMenu.addBack(page);
-        parent.addItem(page);
-    }
-
-    private static SmartMenu createLanguageMenu(SmartMenu parent, ArrayList<LanguageData> alLanguages) {
-        SmartMenu page = OptionsMenu.createPage("MainMenuPanel.14", parent); //$NON-NLS-1$
-        for (LanguageData language : alLanguages) {
-            int iMod = language.mod == null || Game.getModsLoaded() == null ? -1 : Game.getModsLoaded().indexOf(language.mod);
-            page.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, language.name, null, CommandPanel.COMMAND_CHANGE_LANGUAGE, language.language, language.country, iMod == -1 ? null : new Point3D(iMod, 0, 0)));
-        }
-        OptionsMenu.addBack(page);
-        return page;
+        OptionsMenu.addSeparator(page);
     }
 
     private static SmartMenu createCreditsMenu(SmartMenu parent) {
@@ -387,8 +395,7 @@ public final class MainMenuPanel implements Runnable {
         addCredit(page, "MainMenuPanel.37", "Ben 'burningpet' Palgi"); //$NON-NLS-1$ //$NON-NLS-2$
         addCredit(page, "MainMenuPanel.39", "Sam 'Evilpooley' Poole"); //$NON-NLS-1$ //$NON-NLS-2$
         addCredit(page, "MainMenuPanel.78", "Florian 'Moebius' Frankenberger"); //$NON-NLS-1$ //$NON-NLS-2$
-        OptionsMenu.addBack(page);
-        return page;
+        return createWindow(page);
     }
 
     private static void addCredit(SmartMenu page, String roleKey, String name) {
@@ -408,14 +415,22 @@ public final class MainMenuPanel implements Runnable {
         return settingSavegameName;
     }
 
-    public void setSettingSavegameName(boolean settingSavegameName, String sCampaign, String sMission) {
+    public void setSettingSavegameName(boolean settingSavegameName) {
         this.settingSavegameName = settingSavegameName;
-        setSaveGameCampaignID(sCampaign);
-        setSaveGameMissionID(sMission);
         if (settingSavegameName) {
-            new TypingPanel(Messages.getString("MainMenuPanel.47"), new String(), TypingPanel.TYPE_SAVEGAME_NAME, 0); //$NON-NLS-1$
-            TypingPanel.setNewText(getFreeSavegameName());
+            new TypingPanel(Messages.getString("OptionsMenu.10"), new String(), TypingPanel.TYPE_SAVEGAME_NAME, 0); //$NON-NLS-1$
+            TypingPanel.setNewText(getNewGameName());
         }
+    }
+
+    private void setNewGameName(String sName) {
+        newGameName = sName;
+        setSettingSavegameName(false);
+        refreshMenu();
+    }
+
+    private String getNewGameName() {
+        return newGameName == null || Utils.existsSavegame(newGameName) ? getFreeSavegameName() : newGameName;
     }
 
     /**
@@ -513,11 +528,13 @@ public final class MainMenuPanel implements Runnable {
         UtilsGL.glEnd();
 
         // Pintamos el logo Towns
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, TEXTURE_TOWNS_LOGO_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
-        UtilsGL.drawTexture(centerX - imageTownsLogoWidth / 2, centerY - 10 - imageTownsLogoHeight, centerX + imageTownsLogoWidth / 2, centerY - 10, 0, 0, 1, 1);
-        UtilsGL.glEnd();
+        if (!menu.isWindow() || loadingGame) {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, TEXTURE_TOWNS_LOGO_ID);
+            GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
+            UtilsGL.glBegin(GL11.GL_QUADS);
+            UtilsGL.drawTexture(centerX - imageTownsLogoWidth / 2, centerY - 10 - imageTownsLogoHeight, centerX + imageTownsLogoWidth / 2, centerY - 10, 0, 0, 1, 1);
+            UtilsGL.glEnd();
+        }
 
         boolean bTextureFontLoaded = false;
         if (loadingGame) {
@@ -585,12 +602,11 @@ public final class MainMenuPanel implements Runnable {
                     int iMousePanel = TypingPanel.whereIsMouse(x, y);
                     if (iMousePanel == UIPanel.MOUSE_TYPING_PANEL_CLOSE) {
                         // Cerramos
-                        setSettingSavegameName(false, null, null);
+                        setSettingSavegameName(false);
                     } else if (iMousePanel == UIPanel.MOUSE_TYPING_PANEL_CONFIRM) {
                         if (TypingPanel.getNewText() != null && TypingPanel.getNewText().length() > 0) {
-                            // Confirmamos y empieza la partida
                             if (!Utils.existsSavegame(TypingPanel.getNewText())) { // Sólo si no existe en disco previamente
-                                startGame(TypingPanel.getNewText());
+                                setNewGameName(TypingPanel.getNewText());
                             }
                         }
                     }
@@ -636,10 +652,10 @@ public final class MainMenuPanel implements Runnable {
                 if (TypingPanel.getNewText() != null && TypingPanel.getNewText().length() > 0) {
                     // Todo ok, toca empezar la partida (sólo si la partida no existe previamente en disco)
                     if (!Utils.existsSavegame(TypingPanel.getNewText())) {
-                        startGame(TypingPanel.getNewText());
+                        setNewGameName(TypingPanel.getNewText());
                     }
                 } else {
-                    setSettingSavegameName(false, null, null);
+                    setSettingSavegameName(false);
                 }
             }
         } else if (isSettingHotkey()) {
@@ -682,16 +698,25 @@ public final class MainMenuPanel implements Runnable {
 
                 setSettingNewServer(false);
             }
-        } else if (iKey == Keyboard.KEY_ESCAPE && startingGame <= 0 && !loadingGame && menu.getSmartMenu().getParent() != null) {
-            menu.setSmartMenu(menu.getSmartMenu().getParent());
+        } else if (iKey == Keyboard.KEY_ESCAPE && startingGame <= 0 && !loadingGame) {
+            menu.goBack();
         }
     }
 
-    private void startGame(String savegameName) {
-        setSettingSavegameName(false, getSaveGameCampaignID(), getSaveGameMissionID());
-        CommandPanel.executeCommand(CommandPanel.COMMAND_MM_NEWGAME, getSaveGameCampaignID(), getSaveGameMissionID(), null, null, 0);
-        Game.setSavegameName(savegameName);
+    public void startGame(String sCampaignID, String sMissionID) {
+        String sName = getNewGameName();
+        newGameName = null;
+        useBuryTemporary = buriedTowns != BURIED_TOWNS_NONE;
+        Game.setServerToUse(getBuriedTownsServer());
+        CommandPanel.executeCommand(CommandPanel.COMMAND_MM_NEWGAME, sCampaignID, sMissionID, null, null, 0);
+        Game.setSavegameName(sName);
         useBuryTemporary = true;
+    }
+
+    public void mouseWheel(int iWheel) {
+        if (!loadingGame && !isSettingSavegameName() && !isSettingHotkey() && !isSettingNewServer()) {
+            menu.mouseWheel(iWheel);
+        }
     }
 
     public void setActive(boolean bActive) {
@@ -752,22 +777,6 @@ public final class MainMenuPanel implements Runnable {
 
         startingGame = 0;
         deleteLogoTexture = true;
-    }
-
-    public void setSaveGameCampaignID(String saveGameCampaignID) {
-        this.saveGameCampaignID = saveGameCampaignID;
-    }
-
-    public String getSaveGameCampaignID() {
-        return saveGameCampaignID;
-    }
-
-    public void setSaveGameMissionID(String saveGameMissionID) {
-        this.saveGameMissionID = saveGameMissionID;
-    }
-
-    public String getSaveGameMissionID() {
-        return saveGameMissionID;
     }
 
     /**

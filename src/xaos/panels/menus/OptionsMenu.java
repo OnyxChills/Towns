@@ -1,6 +1,8 @@
 package xaos.panels.menus;
 
 import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -8,7 +10,9 @@ import java.util.function.IntConsumer;
 import xaos.TownsProperties;
 import xaos.main.Game;
 import xaos.panels.CommandPanel;
+import xaos.utils.LanguageData;
 import xaos.utils.Messages;
+import xaos.utils.Point3D;
 import xaos.utils.UiScale;
 import xaos.utils.Utils;
 import xaos.utils.UtilsAL;
@@ -28,10 +32,11 @@ public final class OptionsMenu {
 
     /**
      * @param mainMenu false for the menu of the Escape key, which has fewer settings
-     * @return the options menu, without the way back
+     * @return the window with all the options
      */
     public static SmartMenu create(SmartMenu parent, boolean mainMenu) {
         SmartMenu options = createPage("MainMenuPanel.4", parent); //$NON-NLS-1$
+        options.setWindow(true);
         options.addItem(createGraphics(options));
         options.addItem(createAudio(options));
         options.addItem(createGame(options, mainMenu));
@@ -45,11 +50,6 @@ public final class OptionsMenu {
 
     public static void addSeparator(SmartMenu page) {
         page.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-    }
-
-    public static void addBack(SmartMenu page) {
-        addSeparator(page);
-        page.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null)); //$NON-NLS-1$
     }
 
     /**
@@ -66,7 +66,6 @@ public final class OptionsMenu {
             UiScale.setStep(step);
             Game.notifyScaleChanged();
         }, UiScale::getText));
-        addBack(page);
         return page;
     }
 
@@ -84,13 +83,15 @@ public final class OptionsMenu {
             UtilsAL.setFXVolume(volume);
             UtilsAL.play(UtilsAL.SOURCE_FX_CLICK);
         }), OptionsMenu::getVolumeText).enabledWhen(Game::isFXON));
-        addBack(page);
         return page;
     }
 
     private static SmartMenu createGame(SmartMenu parent, boolean mainMenu) {
         SmartMenu page = createPage("MainMenuPanel.19", parent); //$NON-NLS-1$
 
+        if (mainMenu) {
+            addLanguage(page);
+        }
         addHeader(page, "OptionsMenu.0"); //$NON-NLS-1$
         addCheckbox(page, "MainMenuPanel.20", Game::isMouseScrollON, Game::setMouseScrollON); //$NON-NLS-1$
         add(page, "MainMenuPanel.33", MenuControl.checkbox(Game::isMouseScrollEarsON, on -> { //$NON-NLS-1$
@@ -120,8 +121,29 @@ public final class OptionsMenu {
                 Game.getPanelMainMenu().refreshMenu();
             });
         }
-        addBack(page);
         return page;
+    }
+
+    private static void addLanguage(SmartMenu page) {
+        ArrayList<LanguageData> alLanguages = Utils.getLanguages();
+        if (alLanguages.size() < 2) {
+            return;
+        }
+        add(page, "MainMenuPanel.14", MenuControl.choice(() -> alLanguages.size() - 1, () -> getCurrentLanguage(alLanguages), index -> { //$NON-NLS-1$
+            LanguageData language = alLanguages.get(index);
+            int iMod = language.mod == null || Game.getModsLoaded() == null ? -1 : Game.getModsLoaded().indexOf(language.mod);
+            CommandPanel.executeCommand(CommandPanel.COMMAND_CHANGE_LANGUAGE, language.language, language.country, iMod == -1 ? null : new Point3D(iMod, 0, 0), null, 0);
+        }, index -> alLanguages.get(index).name));
+    }
+
+    private static int getCurrentLanguage(ArrayList<LanguageData> alLanguages) {
+        Locale locale = Locale.getDefault();
+        for (int i = 0; i < alLanguages.size(); i++) {
+            if (locale.getLanguage().equals(alLanguages.get(i).language) && locale.getCountry().equals(alLanguages.get(i).country)) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     private static SmartMenu createPerformance(SmartMenu parent) {
@@ -131,7 +153,6 @@ public final class OptionsMenu {
         addInfo(page, "MainMenuPanel.59"); //$NON-NLS-1$
         addInfo(page, "MainMenuPanel.64"); //$NON-NLS-1$
         addInfo(page, "MainMenuPanel.65"); //$NON-NLS-1$
-        addBack(page);
         return page;
     }
 
