@@ -11,7 +11,8 @@ Saves and options are in "Towns Revived" in your Windows user folder, apart from
 those of the Steam version. If the game closes by itself, look in game\error.log.
 
 F11 switches to full screen. The size of the interface and map is under
-Options > Graphics > Interface size.
+Options > Graphics > Interface size. Ctrl + mouse wheel, Page Up and Page Down
+zoom the map.
 
 Please do not share the "game" folder after the first start: it then holds the
 original art, which may not be redistributed.

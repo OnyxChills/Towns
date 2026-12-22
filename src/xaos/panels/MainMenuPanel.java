@@ -521,6 +521,8 @@ public final class MainMenuPanel implements Runnable {
         menuOptionsControls.addItem(createKeyboardMenu(UtilsKeyboard.FN_RIGHT, textColor, borderColor));
         menuOptionsControls.addItem(createKeyboardMenu(UtilsKeyboard.FN_LEVEL_UP, textColor, borderColor));
         menuOptionsControls.addItem(createKeyboardMenu(UtilsKeyboard.FN_LEVEL_DOWN, textColor, borderColor));
+        menuOptionsControls.addItem(createKeyboardMenu(UtilsKeyboard.FN_ZOOM_IN, textColor, borderColor));
+        menuOptionsControls.addItem(createKeyboardMenu(UtilsKeyboard.FN_ZOOM_OUT, textColor, borderColor));
         menuOptionsControls.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null, null));
         menuOptionsControls.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, Messages.getString("MainMenuPanel.44"), null, null, null, null, null, creditsColor)); //$NON-NLS-1$
         menuOptionsControls.addItem(createKeyboardMenu(UtilsKeyboard.FN_SHOW_MISSION, textColor, borderColor));

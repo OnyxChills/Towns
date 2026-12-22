@@ -79,6 +79,14 @@ public final class MainPanel {
 	public static int renderWidth = 1024;
 	public static int renderHeight = 600;
 
+	// Zoom of the map, on top of the scale of the interface
+	private static final int[] ZOOM_LEVELS = { 50, 75, 100, 150, 200, 300 };
+	private static int zoomPercent = 100;
+
+	// Size of the visible map in its own pixels
+	public static int mapWidth = renderWidth;
+	public static int mapHeight = renderHeight;
+
 	// Máximo de tiles a pintar
 	private static int maxTilesWidthHeight;
 	private static int maxTilesX;
@@ -113,6 +121,52 @@ public final class MainPanel {
 		tDMouseON = true;
 		gridON = false;
 		bHideUION = false;
+	}
+
+
+	/**
+	 * @param percent One of ZOOM_LEVELS, anything else goes to the closest one
+	 */
+	public static void setZoom (int percent) {
+		int closest = ZOOM_LEVELS[0];
+		for (int level : ZOOM_LEVELS) {
+			if (Math.abs (level - percent) < Math.abs (closest - percent)) {
+				closest = level;
+			}
+		}
+		zoomPercent = closest;
+		resize (renderWidth, renderHeight);
+	}
+
+
+	public static int getZoom () {
+		return zoomPercent;
+	}
+
+
+	/**
+	 * Zooms one level in or out. The cell at the given point of the screen stays there.
+	 */
+	public static void zoom (boolean in, int x, int y) {
+		int index = 0;
+		while (ZOOM_LEVELS[index] != zoomPercent) {
+			index++;
+		}
+		index += in ? 1 : -1;
+		if (index < 0 || index >= ZOOM_LEVELS.length) {
+			return;
+		}
+
+		Point before = getCellOffset (x, y);
+		setZoom (ZOOM_LEVELS[index]);
+		Point after = getCellOffset (x, y);
+
+		Point3D view = Game.getWorld ().getView ();
+		int viewX = Math.max (0, Math.min (World.MAP_WIDTH - 1, view.x + before.x - after.x));
+		int viewY = Math.max (0, Math.min (World.MAP_HEIGHT - 1, view.y + before.y - after.y));
+		Game.getWorld ().setView (viewX, viewY);
+
+		Utils.saveOptions ();
 	}
 
 
@@ -205,6 +259,10 @@ public final class MainPanel {
 		Point3D pointTileMouse = getTileMouse (pointMouse.x, pointMouse.y, xView, yView, zView);
 		boolean bMouseInMainArea = Game.getPanelUI ().isMouseOnAPanel (pointMouse.x, pointMouse.y) == UIPanel.MOUSE_NONE;
 
+		float zoom = zoomPercent / 100f;
+		GL11.glPushMatrix ();
+		GL11.glScalef (zoom, zoom, 1);
+
 		GL11.glEnable (GL11.GL_DEPTH_TEST);
 		GL11.glDepthFunc (GL11.GL_LEQUAL);
 
@@ -229,6 +287,7 @@ public final class MainPanel {
 			renderTask (zView, iBaseXGeneral, iBaseYGeneral + Tile.TERRAIN_ICON_HEIGHT, null, iTextureID, cellXMin, cellYMin);
 		}
 		GL11.glDisable (GL11.GL_DEPTH_TEST);
+		GL11.glPopMatrix ();
 
 		// Animation de los special tiles
 		World.updateSpecialTilesAnimation ();
@@ -249,7 +308,7 @@ public final class MainPanel {
 							iYGeneral += ((pointTileMouse.z - zView) * Tile.TERRAIN_ICON_HEIGHT);
 						}
 					}
-					renderTooltip (iXGeneral, iYGeneral, pointTileMouse);
+					renderTooltip (iXGeneral * zoomPercent / 100, iYGeneral * zoomPercent / 100, pointTileMouse);
 				}
 			}
 		}
@@ -373,7 +432,7 @@ public final class MainPanel {
 					cell = null;
 				}
 
-				if (cell != null && iXGeneral > -Tile.TERRAIN_ICON_WIDTH && iYGeneral < (renderHeight + 4 * Tile.TERRAIN_ICON_HEIGHT)) {
+				if (cell != null && iXGeneral > -Tile.TERRAIN_ICON_WIDTH && iYGeneral < (mapHeight + 4 * Tile.TERRAIN_ICON_HEIGHT)) {
 					iDepth = Cell.getDepth (i, j, zView);
 
 					// Zones + stockpiles
@@ -463,7 +522,7 @@ public final class MainPanel {
 					}
 				}
 
-				if (iXGeneral >= renderWidth) {
+				if (iXGeneral >= mapWidth) {
 					continue forPrincipal;
 				}
 			}
@@ -733,7 +792,7 @@ public final class MainPanel {
 				} else {
 					cell = null;
 				}
-				if (cell != null && iXGeneral > -Tile.TERRAIN_ICON_WIDTH && iYGeneral < (renderHeight + 4 * Tile.TERRAIN_ICON_HEIGHT)) {
+				if (cell != null && iXGeneral > -Tile.TERRAIN_ICON_WIDTH && iYGeneral < (mapHeight + 4 * Tile.TERRAIN_ICON_HEIGHT)) {
 					float fColorShadowLight = getColorShadowLightCell (cell, zLevelOffset);
 					currentTextureID = renderEntities (i, j, zView, cell, iXGeneral, iYGeneral + Tile.TERRAIN_ICON_HEIGHT, currentTextureID, pointTileMouse, fColorShadowLight, zLevelOffset);
 				}
@@ -757,7 +816,7 @@ public final class MainPanel {
 					}
 				}
 
-				if (iXGeneral >= renderWidth) {
+				if (iXGeneral >= mapWidth) {
 					continue forPrincipal;
 				}
 			}
@@ -773,7 +832,7 @@ public final class MainPanel {
 				}
 				iXGeneral = iBaseXGeneral + (i + j) * (Tile.TERRAIN_ICON_WIDTH / 2);
 
-				if (i >= 0 && j >= 0 && i < World.MAP_WIDTH && j < World.MAP_HEIGHT && iXGeneral > -Tile.TERRAIN_ICON_WIDTH && iYGeneral < (renderHeight + Tile.TERRAIN_ICON_HEIGHT)) {
+				if (i >= 0 && j >= 0 && i < World.MAP_WIDTH && j < World.MAP_HEIGHT && iXGeneral > -Tile.TERRAIN_ICON_WIDTH && iYGeneral < (mapHeight + Tile.TERRAIN_ICON_HEIGHT)) {
 					cell = World.getCells ()[i][j][zView];
 
 					// Si la celda tiene órdenes pintamos su tile
@@ -811,7 +870,7 @@ public final class MainPanel {
 					}
 				}
 
-				if (iXGeneral >= renderWidth) {
+				if (iXGeneral >= mapWidth) {
 					continue forPrincipalGrid;
 				}
 			}
@@ -2203,7 +2262,7 @@ public final class MainPanel {
 		// alMessages.add ("max " + maxTilesWidthHeight);
 		// alColor.add (ColorGL.ORANGE);
 		// Render
-		renderMessages (x, y, renderWidth, renderHeight, Tile.TERRAIN_ICON_WIDTH, alMessages, alColor);
+		renderMessages (x, y, renderWidth, renderHeight, Tile.TERRAIN_ICON_WIDTH * zoomPercent / 100, alMessages, alColor);
 	}
 
 
@@ -2291,15 +2350,8 @@ public final class MainPanel {
 	 */
 	private static Point3D getTileMouse (int x, int y, int xView, int yView, int zView) {
 		// Mouse en ningún panel (o sea, en la main area)
-		y -= Tile.TERRAIN_ICON_HEIGHT;
-		int casellaX = (x / 2 - y) / Tile.TERRAIN_ICON_HEIGHT;
-		if (x / 2 - y < 0) {
-			casellaX--;
-		}
-
-		int casellaY = (x / 2 + y) / Tile.TERRAIN_ICON_HEIGHT;
-
-		Point3D pointTileMouse = new Point3D (xView + casellaX - maxTilesX, yView + casellaY - maxTilesY, zView);
+		Point offset = getCellOffset (x, y);
+		Point3D pointTileMouse = new Point3D (xView + offset.x, yView + offset.y, zView);
 
 		if (tDMouseON) {
 			pointTileMouse = getMax3DMouse (pointTileMouse.x, pointTileMouse.y, pointTileMouse.z);
@@ -2310,6 +2362,24 @@ public final class MainPanel {
 		}
 
 		return pointTileMouse;
+	}
+
+
+	/**
+	 * @return how many cells the given point of the screen is away from the view
+	 */
+	private static Point getCellOffset (int x, int y) {
+		x = x * 100 / zoomPercent;
+		y = y * 100 / zoomPercent - Tile.TERRAIN_ICON_HEIGHT;
+
+		int casellaX = (x / 2 - y) / Tile.TERRAIN_ICON_HEIGHT;
+		if (x / 2 - y < 0) {
+			casellaX--;
+		}
+
+		int casellaY = (x / 2 + y) / Tile.TERRAIN_ICON_HEIGHT;
+
+		return new Point (casellaX - maxTilesX, casellaY - maxTilesY);
 	}
 
 
@@ -2446,13 +2516,15 @@ public final class MainPanel {
 	public static void resize (int renderWidth, int renderHeight) {
 		MainPanel.renderWidth = renderWidth;
 		MainPanel.renderHeight = renderHeight;
+		mapWidth = (renderWidth * 100 + zoomPercent - 1) / zoomPercent;
+		mapHeight = (renderHeight * 100 + zoomPercent - 1) / zoomPercent;
 
 		// Obtenemos el número de tiles máximo que caben por pantalla
-		maxTilesWidthHeight = renderWidth / Tile.TERRAIN_ICON_WIDTH + renderHeight / Tile.TERRAIN_ICON_HEIGHT + 2;
+		maxTilesWidthHeight = mapWidth / Tile.TERRAIN_ICON_WIDTH + mapHeight / Tile.TERRAIN_ICON_HEIGHT + 2;
 
 		// Obtenemos el centro de la pantalla
-		xCentro = ((renderWidth / 2) / Tile.TERRAIN_ICON_WIDTH) * Tile.TERRAIN_ICON_WIDTH;
-		yCentro = ((renderHeight / 2) / Tile.TERRAIN_ICON_HEIGHT) * Tile.TERRAIN_ICON_HEIGHT - (Tile.TERRAIN_ICON_HEIGHT / 2);
+		xCentro = ((mapWidth / 2) / Tile.TERRAIN_ICON_WIDTH) * Tile.TERRAIN_ICON_WIDTH;
+		yCentro = ((mapHeight / 2) / Tile.TERRAIN_ICON_HEIGHT) * Tile.TERRAIN_ICON_HEIGHT - (Tile.TERRAIN_ICON_HEIGHT / 2);
 
 		// Máximo de tiles X y Y
 		maxTilesX = (xCentro / 2 - (yCentro + Tile.TERRAIN_ICON_HEIGHT / 2)) / Tile.TERRAIN_ICON_HEIGHT;

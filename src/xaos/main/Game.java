@@ -288,6 +288,7 @@ public final class Game {
 
 		// Cargamos los paneles
 		panelMain = new MainPanel ();
+		MainPanel.setZoom (Towns.getProperty (MainProperties.MAP_ZOOM, 100));
 		panelUI = new UIPanel ();
 		if (getWorld () == null) {
 			panelCommand = new CommandPanel (UtilsGL.getWidth () - World.MAP_WIDTH, World.MAP_HEIGHT, World.MAP_WIDTH, UtilsGL.getHeight () - World.MAP_HEIGHT, null, null);
@@ -1139,12 +1140,20 @@ public final class Game {
 				if (getPanelMainMenu ().isActive ()) {
 					continue;
 				}
-				world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_UP);
+				if (isControlDown ()) {
+					MainPanel.zoom (true, mouseX, mouseY);
+				} else {
+					world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_UP);
+				}
 			} else if (Mouse.getEventDWheel () < 0) {
 				if (getPanelMainMenu ().isActive ()) {
 					continue;
 				}
-				world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_DOWN);
+				if (isControlDown ()) {
+					MainPanel.zoom (false, mouseX, mouseY);
+				} else {
+					world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_DOWN);
+				}
 			}
 		}
 
@@ -1296,6 +1305,8 @@ public final class Game {
 							MainPanel.toggleHideUI ();
 						} else if (iFN == UtilsKeyboard.FN_TOGGLE_ITEM_BUILD_FACE) {
 							MainPanel.toggleItemBuildFace ();
+						} else if (iFN == UtilsKeyboard.FN_ZOOM_IN || iFN == UtilsKeyboard.FN_ZOOM_OUT) {
+							MainPanel.zoom (iFN == UtilsKeyboard.FN_ZOOM_IN, MainPanel.renderWidth / 2, MainPanel.renderHeight / 2);
 						} else if (iFN == UtilsKeyboard.FN_SCREENSHOT) {
 							takeScreenshot = true;
 						} else {
@@ -1803,6 +1814,11 @@ public final class Game {
 				// getCurrentInfoPanel().render();
 			}
 		}
+	}
+
+
+	private static boolean isControlDown () {
+		return Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL);
 	}
 
 
