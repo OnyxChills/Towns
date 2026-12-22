@@ -51,6 +51,9 @@ public final class UtilsGL {
 	private static final HashMap<String, ImageData> cachedImages = new HashMap<String, ImageData> ();
 	private static final HashMap<String, boolean[][]> cachedTextureAlphas = new HashMap<String, boolean[][]> ();
 
+	// Screen pixels for each pixel of what is being drawn
+	private static float pixelScale = 1;
+
 	private static int lastWindowWidth;
 	private static int lastWindowHeight;
 
@@ -143,7 +146,7 @@ public final class UtilsGL {
 
 		GL11.glMatrixMode (GL11.GL_MODELVIEW);
 		GL11.glLoadIdentity ();
-		GL11.glTranslatef (0.375f / UiScale.get (), 0.375f / UiScale.get (), 0);
+		setZoom (1);
 
 		GL11.glEnable (GL11.GL_TEXTURE_2D);
 		GL11.glDisable (GL11.GL_DEPTH_TEST);
@@ -370,16 +373,33 @@ public final class UtilsGL {
 	// GL11.glColor4f (color.r, color.g, color.b, transparency);
 	// drawTextureZ (x0, y0, x1, y1, texX0, texY0, texX1, texY1, z);
 	// }
+	/**
+	 * Moves a coordinate to the closest edge between two screen pixels. A texture
+	 * that covers only part of a pixel can show the neighbor in its sheet there.
+	 */
+	private static float snap (float coordinate) {
+		return Math.round (coordinate * pixelScale) / pixelScale;
+	}
+
+
+	/**
+	 * @param zoom Zoom of what is drawn from now on, on top of the scale of the interface
+	 */
+	public static void setZoom (float zoom) {
+		pixelScale = UiScale.get () * zoom;
+	}
+
+
 	public static void drawTextureZ (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, int z) {
 		ATI_drawed = true;
 		GL11.glTexCoord2f (texX0, texY0);
-		GL11.glVertex3i (x0, y0, z);
+		GL11.glVertex3f (snap (x0), snap (y0), z);
 		GL11.glTexCoord2f (texX0, texY1);
-		GL11.glVertex3i (x0, y1, z);
+		GL11.glVertex3f (snap (x0), snap (y1), z);
 		GL11.glTexCoord2f (texX1, texY1);
-		GL11.glVertex3i (x1, y1, z);
+		GL11.glVertex3f (snap (x1), snap (y1), z);
 		GL11.glTexCoord2f (texX1, texY0);
-		GL11.glVertex3i (x1, y0, z);
+		GL11.glVertex3f (snap (x1), snap (y0), z);
 	}
 
 
@@ -409,26 +429,26 @@ public final class UtilsGL {
 	public static void drawTexture (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1) {
 		ATI_drawed = true;
 		GL11.glTexCoord2f (texX0, texY0);
-		GL11.glVertex2i (x0, y0);
+		GL11.glVertex2f (snap (x0), snap (y0));
 		GL11.glTexCoord2f (texX0, texY1);
-		GL11.glVertex2i (x0, y1);
+		GL11.glVertex2f (snap (x0), snap (y1));
 		GL11.glTexCoord2f (texX1, texY1);
-		GL11.glVertex2i (x1, y1);
+		GL11.glVertex2f (snap (x1), snap (y1));
 		GL11.glTexCoord2f (texX1, texY0);
-		GL11.glVertex2i (x1, y0);
+		GL11.glVertex2f (snap (x1), snap (y0));
 	}
 
 
 	public static void drawTexture (int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3, float texX0, float texY0, float texX1, float texY1) {
 		ATI_drawed = true;
 		GL11.glTexCoord2f (texX0, texY0);
-		GL11.glVertex2i (x0, y0);
+		GL11.glVertex2f (snap (x0), snap (y0));
 		GL11.glTexCoord2f (texX0, texY1);
-		GL11.glVertex2i (x1, y1);
+		GL11.glVertex2f (snap (x1), snap (y1));
 		GL11.glTexCoord2f (texX1, texY1);
-		GL11.glVertex2i (x2, y2);
+		GL11.glVertex2f (snap (x2), snap (y2));
 		GL11.glTexCoord2f (texX1, texY0);
-		GL11.glVertex2i (x3, y3);
+		GL11.glVertex2f (snap (x3), snap (y3));
 	}
 
 
@@ -490,7 +510,6 @@ public final class UtilsGL {
 			GL11.glColor3f (color.r, color.g, color.b);
 		}
 
-		float scale = UiScale.get ();
 		float penX = x;
 		for (int i = 0; i < sMessage.length (); i++) {
 			CharDef cd = UtilFont.getCharDef (sMessage.charAt (i));
@@ -499,8 +518,8 @@ public final class UtilsGL {
 			}
 
 			// Whole screen pixels, or the text would be blurry
-			float x0 = Math.round ((penX + cd.xOffset) * scale) / scale;
-			float y0 = Math.round ((y + cd.yOffset) * scale) / scale;
+			float x0 = snap (penX + cd.xOffset);
+			float y0 = snap (y + cd.yOffset);
 			drawCharZ (x0, y0, x0 + cd.width, y0 + cd.height, cd, z);
 			penX += cd.xAdvance;
 		}

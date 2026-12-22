@@ -262,6 +262,7 @@ public final class MainPanel {
 		float zoom = zoomPercent / 100f;
 		GL11.glPushMatrix ();
 		GL11.glScalef (zoom, zoom, 1);
+		UtilsGL.setZoom (zoom);
 
 		GL11.glEnable (GL11.GL_DEPTH_TEST);
 		GL11.glDepthFunc (GL11.GL_LEQUAL);
@@ -288,6 +289,7 @@ public final class MainPanel {
 		}
 		GL11.glDisable (GL11.GL_DEPTH_TEST);
 		GL11.glPopMatrix ();
+		UtilsGL.setZoom (1);
 
 		// Animation de los special tiles
 		World.updateSpecialTilesAnimation ();
