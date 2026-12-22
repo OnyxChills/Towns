@@ -13,6 +13,8 @@ import javax.swing.JOptionPane;
 import javax.swing.UIManager;
 
 import xaos.Towns;
+import xaos.utils.Sprites;
+import xaos.utils.Sprites.Sprite;
 
 /**
  * Starts the game. The original art, font and audio can't be redistributed, so
@@ -31,6 +33,7 @@ public final class Launcher {
                 return;
             }
             useOwnUserFolder();
+            sharpenArt(Paths.get("").toAbsolutePath());
         } catch (Exception e) {
             e.printStackTrace();
             showError("Towns could not start.\n\n" + e);
@@ -85,6 +88,32 @@ public final class Launcher {
         }
     }
 
+    /**
+     * Without sharper art the game still runs, with the original art, so nothing
+     * that goes wrong here stops it.
+     */
+    private static void sharpenArt(Path gameFolder) {
+        useSystemLook();
+        ProgressWindow window = null;
+        try {
+            List<Sprite> sprites = Sprites.load(gameFolder);
+            Upscaler upscaler = new Upscaler(gameFolder, GameAssets.artFolder(gameFolder), sprites);
+            if (!upscaler.missing().isEmpty()) {
+                window = new ProgressWindow(TITLE);
+                if (!upscaler.run(window)) {
+                    return;
+                }
+            }
+            ArtFolders.create(gameFolder, Paths.get(System.getProperty(Towns.USER_HOME_PROPERTY)), sprites);
+        } catch (Exception | LinkageError | OutOfMemoryError e) {
+            e.printStackTrace();
+        } finally {
+            if (window != null) {
+                window.close();
+            }
+        }
+    }
+
     private static Path askForFolder() {
         if (GraphicsEnvironment.isHeadless()) {
             System.err.println("Towns was not found. Start with -D" + SteamLocator.FOLDER_PROPERTY + "=<folder>");
@@ -110,6 +139,9 @@ public final class Launcher {
     }
 
     private static void useSystemLook() {
+        if (GraphicsEnvironment.isHeadless()) {
+            return;
+        }
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception e) {

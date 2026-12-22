@@ -663,7 +663,8 @@ public final class UtilsGL {
 				}
 			}
 			if (imageData == null) {
-				imageData = loadImageData (Towns.getPropertiesString ("GRAPHICS_FOLDER") + System.getProperty ("file.separator") + imageFile, imageFile);
+				String sOriginal = Towns.getPropertiesString ("GRAPHICS_FOLDER") + System.getProperty ("file.separator") + imageFile;
+				imageData = loadImageData (CustomArt.detailedSheet (sOriginal, imageFile), imageFile);
 			}
 		}
 		catch (IOException e) {
@@ -683,6 +684,7 @@ public final class UtilsGL {
 		}
 
 		if (imageData != null) {
+			CustomArt.apply (imageFile, imageData);
 			imageData.clearPixels ();
 			cachedImages.put (imageFile, imageData);
 		} else {

@@ -15,6 +15,7 @@ dependencies {
     implementation("org.jcraft:jorbis:0.0.17")
     implementation("org.l33tlabs.twl:pngdecoder:1.0")
     implementation("net.java.dev.jna:jna:4.5.2")
+    implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
     windowsNatives("org.lwjgl.lwjgl:lwjgl-platform:$lwjglVersion:natives-windows") { isTransitive = false }
 }
 
@@ -43,7 +44,7 @@ application {
 val gameFiles = copySpec {
     from("src") {
         include("*.ini", "data/**")
-        exclude("data/graphics/**", "data/audio/**", "data/fonts/**")
+        exclude("data/graphics/**", "data/graphics-2x/**", "data/audio/**", "data/fonts/**")
     }
 }
 
@@ -92,6 +93,18 @@ val windowsRuntime by tasks.registering(Exec::class) {
     )
 }
 
+// ONNX Runtime upscales the art. Its jar holds the libraries for every system,
+// which would triple the size of the download, so only the Windows ones go in,
+// next to the other libraries.
+val onnxRuntimeFiles = files(configurations.runtimeClasspath).filter { it.name.startsWith("onnxruntime") }
+val onnxRuntimeJar by tasks.registering(Jar::class) {
+    archiveFileName = "onnxruntime.jar"
+    destinationDirectory = layout.buildDirectory.dir("windows-libs")
+    from({ onnxRuntimeFiles.map { zipTree(it) } }) {
+        exclude("ai/onnxruntime/native/**", "META-INF/MANIFEST.MF")
+    }
+}
+
 tasks.register<Zip>("windowsZip") {
     group = "distribution"
     description = "Builds the ready-to-play Windows download."
@@ -102,10 +115,12 @@ tasks.register<Zip>("windowsZip") {
         from("LICENSE")
         into("app") {
             from(tasks.jar)
-            from(configurations.runtimeClasspath)
+            from(configurations.runtimeClasspath.map { files -> files.filter { !it.name.startsWith("onnxruntime") } })
+            from(onnxRuntimeJar)
         }
         into("natives") {
             from({ windowsNatives.map { zipTree(it) } }) { include("*64.dll") }
+            from({ onnxRuntimeFiles.map { zipTree(it).matching { include("ai/onnxruntime/native/win-x64/*.dll") }.files } })
         }
         // Not build/game: once the game has run, that holds the original art.
         into("game") { with(gameFiles) }
