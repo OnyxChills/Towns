@@ -13,6 +13,8 @@ public class TownsProperties {
     public final static boolean DEBUG_MODE = Boolean.getBoolean("towns.debug");
     public final static boolean DEMO_VERSION = false; //${demoVersion};
     public final static boolean TEST_COMMANDS = Boolean.getBoolean("towns.debug");
+    /** Adds a menu that starts raids to the pause menu */
+    public final static boolean RAID_TEST = DEBUG_MODE || Boolean.getBoolean("towns.testRaids");
     public final static String GAME_NAME = "Towns"; //$NON-NLS-1$
     public final static String GAME_VERSION = "v14f";
     public final static String GAME_VERSION_FULL = GAME_VERSION; //"${project.version}.${buildNumber} (" + "${buildRevision}".substring(0, 7) + ")"; //$NON-NLS-1$
