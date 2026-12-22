@@ -1,199 +1,170 @@
 package xaos.utils;
 
-import java.io.BufferedReader;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.font.FontRenderContext;
+import java.awt.font.GlyphVector;
+import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileReader;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.StringTokenizer;
-import xaos.property.PropertyFile;
+
+import org.lwjgl.opengl.GL11;
 
 import xaos.Towns;
 import xaos.main.Game;
+import xaos.property.PropertyFile;
 
+/**
+ * Draws the font into a texture at the exact size it has on screen, so text is
+ * sharp at any interface scale.
+ */
 public final class UtilFont {
 
-    public static short MAX_WIDTH = 16; // Ancho, se calcula con la info de la fuente, 16 es lo mínimo
-    public static short MAX_HEIGHT = 16; // Altura, se calcula con la info de la fuente, 16 es lo mínimo
-//	public static short MAX_HEIGHT_NUMBERS = 8; // Altura, se calcula con la info de la fuente, 16 es lo mínimo
+    /** Line height in game pixels. It doesn't depend on the interface scale */
+    public static final int MAX_HEIGHT;
+    /** Room to leave for the widest character */
+    public static final int MAX_WIDTH = 16;
 
-    private static CharDef[] chars;
+    private static final float FONT_SIZE = 13;
+    private static final int LAST_CHAR = 0x20AC;
+    /** Empty pixels around each character image */
+    private static final int MARGIN = 2;
+
+    private static final Font font = loadFont();
+    private static final CharDef[] chars = new CharDef[LAST_CHAR + 1];
+    private static TextureData texture;
 
     static {
-        parseFont();
-    }
+        FontMetrics metrics = createGraphics(new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), font).getFontMetrics();
+        MAX_HEIGHT = metrics.getAscent() + metrics.getDescent();
 
-    public static CharDef getCharDef(int charID) {
-        if (charID < chars.length) {
-            return chars[charID];
+        FontRenderContext context = new FontRenderContext(null, true, true);
+        for (int c = ' '; c <= LAST_CHAR; c++) {
+            if (isSupported(c)) {
+                chars[c] = new CharDef();
+                chars[c].xAdvance = (float) font.getStringBounds(String.valueOf((char) c), context).getWidth();
+            }
         }
-
-        return null;
     }
 
-    public static void parseFont() {
+    private UtilFont() {
+    }
+
+    private static Font loadFont() {
+        String sFontFile = Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "FONT_FILE"); //$NON-NLS-1$
         try {
-            // now parse the font file
-            BufferedReader in = null;
-
-            String sFontFilePath = Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "FONT_FILE"); //$NON-NLS-1$
-            File f = new File(sFontFilePath);
-            if (f.exists()) {
-                in = new BufferedReader(new FileReader(sFontFilePath));
-            } else {
-                // Mods
-                File fUserFolder = new File(Game.getUserFolder());
-                if (fUserFolder.exists() && fUserFolder.isDirectory()) {
-                    ArrayList<String> alMods = Game.getModsLoaded();
-                    if (alMods != null && alMods.size() > 0) {
-                        for (int i = 0; i < alMods.size(); i++) {
-                            String sModFontFilePath = fUserFolder.getAbsolutePath() + System.getProperty("file.separator") + Game.MODS_FOLDER1 + System.getProperty("file.separator") + alMods.get(i) + System.getProperty("file.separator") + Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "FONT_FILE"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-                            File fIni = new File(sModFontFilePath);
-                            if (fIni.exists()) {
-                                in = new BufferedReader(new FileReader(sModFontFilePath));
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (in == null) {
-                throw new Exception(sFontFilePath);
-            }
-
-            List<CharDef> charDefs = new ArrayList<CharDef>(255);
-            int maxChar = 0;
-            boolean done = false;
-            while (!done) {
-                String line = in.readLine();
-                if (line == null) {
-                    done = true;
-                } else {
-                    if (line.startsWith("chars c")) { //$NON-NLS-1$
-                        // ignore
-                    } else if (line.startsWith("char")) { //$NON-NLS-1$
-                        CharDef def = parseChar(line);
-                        if (def != null) {
-                            maxChar = Math.max(maxChar, def.id);
-                            charDefs.add(def);
-                        }
-                    }
-                    if (line.startsWith("kernings c")) { //$NON-NLS-1$
-                        // ignore
-                    } else if (line.startsWith("kerning")) { //$NON-NLS-1$
-                        // ignore
-                    }
-                }
-            }
-
-            int iMinOffset = 100;
-            chars = new CharDef[maxChar + 1];
-            for (Iterator<CharDef> iter = charDefs.iterator(); iter.hasNext();) {
-                CharDef def = (CharDef) iter.next();
-                chars[def.id] = def;
-                if (iMinOffset > def.yoffset) {
-                    iMinOffset = def.yoffset;
-                }
-            }
-
-			// Hemos acabado, ahora recorro todos para restar pixels al yoffset (para tener lo mínimo yoffset=0)
-            // También seteamos el max_height aquí
-            if (iMinOffset > 0) {
-                for (int i = 0; i < chars.length; i++) {
-                    if (chars[i] != null) {
-                        // yoffset
-                        chars[i].yoffset -= iMinOffset;
-
-                        // MAX_HEIGHT
-                        if ((chars[i].yoffset + chars[i].height) > MAX_HEIGHT) {
-                            MAX_HEIGHT = (short) (chars[i].yoffset + chars[i].height);
-                        }
-                    }
-
-                }
-            }
-
+            return Font.createFont(Font.TRUETYPE_FONT, new File(sFontFile)).deriveFont(FONT_SIZE);
         } catch (Exception e) {
-            Log.log(Log.LEVEL_ERROR, Messages.getString("UtilFont.0") + " " + e.toString(), "UtilFont"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-            Game.exit();
+            Log.log(Log.LEVEL_ERROR, Messages.getString("UtilFont.0") + " " + sFontFile + ": " + e, "UtilFont"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            return new Font(Font.SANS_SERIF, Font.PLAIN, 1).deriveFont(FONT_SIZE);
         }
     }
 
     /**
-     * Parse a single character line from the definition
-     *
-     * @param line The line to be parsed
-     * @return The character definition from the line
-     * @throws SlickException Indicates a given character is not valid in an
-     * angel code font
+     * Latin letters, plus the usual punctuation and the euro sign
      */
-    private static CharDef parseChar(String line) {
-        CharDef def = new CharDef();
-        StringTokenizer tokens = new StringTokenizer(line, " ="); //$NON-NLS-1$
+    private static boolean isSupported(int c) {
+        return (c >= ' ' && c <= '~') || (c >= 0xA0 && c <= 0x17F) || (c >= 0x2010 && c <= 0x2026) || c == LAST_CHAR;
+    }
 
-        tokens.nextToken(); // char
-        tokens.nextToken(); // id
-        def.id = Short.parseShort(tokens.nextToken()); // id value
-        if (def.id < 0) {
-            return null;
+    private static Graphics2D createGraphics(BufferedImage image, Font graphicsFont) {
+        Graphics2D g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+        g.setFont(graphicsFont);
+        g.setColor(Color.WHITE);
+        return g;
+    }
+
+    /**
+     * Creates the font texture for the current interface scale
+     */
+    public static void createTexture() {
+        if (texture != null) {
+            UtilsGL.deleteTexture(texture);
         }
 
-        tokens.nextToken(); // x
-        def.x = Short.parseShort(tokens.nextToken()); // x value
-        tokens.nextToken(); // y
-        def.y = Short.parseShort(tokens.nextToken()); // y value
-        tokens.nextToken(); // width
-        def.width = Short.parseShort(tokens.nextToken()); // width value
-        tokens.nextToken(); // height
-        def.height = Short.parseShort(tokens.nextToken()); // height value
-
-        def.xTex = def.x / 256f;
-        def.yTex = def.y / 256f;
-        def.widthTex = def.width / 256f;
-        def.heightTex = def.height / 256f;
-        tokens.nextToken(); // x offset
-        tokens.nextToken(); // x offset
-        // def.xoffset = Short.parseShort(tokens.nextToken()); // xoffset value
-        tokens.nextToken(); // y offset
-        def.yoffset = Short.parseShort(tokens.nextToken()); // yoffset value
-        tokens.nextToken(); // xadvance
-        def.xadvance = Short.parseShort(tokens.nextToken()); // xadvance
-
-        // Miramos MAX_WIDTH
-        if (def.width > MAX_WIDTH) {
-            MAX_WIDTH = def.width;
+        Font scaledFont = font.deriveFont(FONT_SIZE * UiScale.get());
+        int size = 256;
+        BufferedImage image = drawChars(scaledFont, size);
+        while (image == null) {
+            size *= 2;
+            image = drawChars(scaledFont, size);
         }
-        // Miramos MAX_HEIGHT_NUMBERS
-//		if (((def.id >= '0' && def.id <= '9') || (def.id == '/')) && def.height > MAX_HEIGHT_NUMBERS) {
-//			MAX_HEIGHT_NUMBERS = def.height;
-//		}
 
-        return def;
+        texture = UtilsGL.loadTexture(UtilsGL.toImage(image), GL11.GL_MODULATE);
+        Game.TEXTURE_FONT_ID = texture.getTextureID();
+    }
+
+    /**
+     * @return null if the characters don't fit in an image of that size
+     */
+    private static BufferedImage drawChars(Font scaledFont, int size) {
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = createGraphics(image, scaledFont);
+        FontMetrics metrics = g.getFontMetrics();
+        float scale = UiScale.get();
+        int height = metrics.getMaxAscent() + metrics.getMaxDescent() + MARGIN * 2;
+        // The baseline is on a whole screen pixel, which keeps the letters crisp
+        int baseline = Math.round(font.getLineMetrics("A", g.getFontRenderContext()).getAscent() * scale); //$NON-NLS-1$
+        int x = 0, y = 0;
+
+        try {
+            for (int c = 0; c < chars.length; c++) {
+                CharDef cd = chars[c];
+                if (cd == null) {
+                    continue;
+                }
+
+                GlyphVector glyph = scaledFont.createGlyphVector(g.getFontRenderContext(), new char[] {(char) c});
+                Rectangle bounds = glyph.getPixelBounds(null, 0, 0);
+                int width = bounds.width + MARGIN * 2;
+                if (x + width > size) {
+                    x = 0;
+                    y += height;
+                }
+                if (width > size || y + height > size) {
+                    return null;
+                }
+
+                g.drawGlyphVector(glyph, x + MARGIN - bounds.x, y + MARGIN + metrics.getMaxAscent());
+
+                cd.xOffset = (bounds.x - MARGIN) / scale;
+                cd.yOffset = (baseline - metrics.getMaxAscent() - MARGIN) / scale;
+                cd.width = width / scale;
+                cd.height = height / scale;
+                cd.texX0 = (float) x / size;
+                cd.texY0 = (float) y / size;
+                cd.texX1 = (float) (x + width) / size;
+                cd.texY1 = (float) (y + height) / size;
+                x += width;
+            }
+        } finally {
+            g.dispose();
+        }
+        return image;
+    }
+
+    /**
+     * @return null if the font doesn't have the character
+     */
+    public static CharDef getCharDef(int charID) {
+        return charID < chars.length ? chars[charID] : null;
     }
 
     public static int getWidth(String text) {
-        int width = 0;
+        float width = 0;
         for (int i = 0, n = text.length(); i < n; i++) {
-            int id = text.charAt(i);
-
-            if (id >= chars.length) {
-                continue;
-            }
-            CharDef charDef = chars[id];
-            if (charDef == null) {
-                continue;
-            }
-
-            if ((i + 1) < n) {
-                width += charDef.xadvance;
-            } else {
-                width += charDef.width;
+            CharDef charDef = getCharDef(text.charAt(i));
+            if (charDef != null) {
+                width += charDef.xAdvance;
             }
         }
 
-        return width;
+        return (int) Math.ceil(width);
     }
 
     /**

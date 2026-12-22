@@ -6,9 +6,7 @@ import java.io.ObjectOutput;
 import java.util.ArrayList;
 
 import org.lwjgl.opengl.GL11;
-import xaos.property.PropertyFile;
 
-import xaos.Towns;
 import xaos.TownsProperties;
 import xaos.main.Game;
 import xaos.main.World;
@@ -17,7 +15,6 @@ import xaos.utils.ColorGL;
 import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3DShort;
-import xaos.utils.TextureData;
 import xaos.utils.UtilFont;
 import xaos.utils.UtilsGL;
 
@@ -41,13 +38,6 @@ public final class MessagesPanel {
     private static int maxRenderLines = 10;
 
     public MessagesPanel(int renderWidth, int renderHeight) {
-        final TextureData fontTexture = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "TILESET_FONT_FILE"), GL11.GL_MODULATE);
-        if (fontTexture == null) {
-            Log.log(Log.LEVEL_ERROR, Messages.getString("MessagesPanel.2"), getClass().toString()); //$NON-NLS-1$
-            Game.exit();
-        }
-        Game.TEXTURE_FONT_ID = fontTexture.getTextureID(); //$NON-NLS-1$ //$NON-NLS-2$
-
         clear();
 
         resize(renderWidth, renderHeight);

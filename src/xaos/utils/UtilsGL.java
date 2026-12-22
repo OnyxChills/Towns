@@ -114,6 +114,8 @@ public final class UtilsGL {
 			Display.setIcon (new ByteBuffer [] { iconImage.getImagePixels () });
 			Display.create ();
 
+			UiScale.update ();
+			UtilFont.createTexture ();
 			setNativeCursor ();
 		}
 		catch (Exception e) {
@@ -137,11 +139,11 @@ public final class UtilsGL {
 		GL11.glLoadIdentity ();
 		GL11.glMatrixMode (GL11.GL_PROJECTION);
 		GL11.glLoadIdentity ();
-		GL11.glOrtho (0, UtilsGL.getWidth (), UtilsGL.getHeight (), 0, -((World.MAP_WIDTH * World.MAP_HEIGHT * 1) + 68), 1);
+		GL11.glOrtho (0, Display.getWidth () / UiScale.get (), Display.getHeight () / UiScale.get (), 0, -((World.MAP_WIDTH * World.MAP_HEIGHT * 1) + 68), 1);
 
 		GL11.glMatrixMode (GL11.GL_MODELVIEW);
 		GL11.glLoadIdentity ();
-		GL11.glTranslatef (0.375f, 0.375f, 0);
+		GL11.glTranslatef (0.375f / UiScale.get (), 0.375f / UiScale.get (), 0);
 
 		GL11.glEnable (GL11.GL_TEXTURE_2D);
 		GL11.glDisable (GL11.GL_DEPTH_TEST);
@@ -195,13 +197,55 @@ public final class UtilsGL {
 	}
 
 
-	public static int getWidth () {
-		return Display.getWidth ();
+	public static int getMouseX () {
+		return (int) (Mouse.getX () / UiScale.get ());
 	}
 
 
+	public static int getMouseY () {
+		return (int) ((Display.getHeight () - Mouse.getY () - 1) / UiScale.get ());
+	}
+
+
+	public static int getMouseEventX () {
+		return (int) (Mouse.getEventX () / UiScale.get ());
+	}
+
+
+	public static int getMouseEventY () {
+		return (int) ((Display.getHeight () - Mouse.getEventY () - 1) / UiScale.get ());
+	}
+
+
+	/**
+	 * Width in game pixels
+	 */
+	public static int getWidth () {
+		return (int) (Display.getWidth () / UiScale.get ());
+	}
+
+
+	/**
+	 * Height in game pixels
+	 */
 	public static int getHeight () {
-		return Display.getHeight ();
+		return (int) (Display.getHeight () / UiScale.get ());
+	}
+
+
+	/**
+	 * Applies the interface scale to the current window
+	 */
+	public static void updateScale () {
+		if (UiScale.update ()) {
+			UtilFont.createTexture ();
+			try {
+				setNativeCursor ();
+			}
+			catch (Exception e) {
+				Log.log (Log.LEVEL_ERROR, e.toString (), "UtilsGL"); //$NON-NLS-1$
+			}
+		}
 	}
 
 
@@ -209,18 +253,26 @@ public final class UtilsGL {
 		final File cursorFile = new File (Towns.getPropertiesString ("GRAPHICS_FOLDER") + Towns.getPropertiesString (PropertyFile.PROPERTY_FILE_GRAPHICS, "CURSOR_FILE"));
 		BufferedImage imageCursor = ImageIO.read (cursorFile);
 
-		int[] buffer = new int [imageCursor.getWidth ()];
-		IntBuffer intBuffer = ByteBuffer.allocateDirect (imageCursor.getWidth () * imageCursor.getHeight () * 4).order (ByteOrder.nativeOrder ()).asIntBuffer ();
+		// Whole multiples only, up to the largest cursor the system can show
+		int size = Math.max (imageCursor.getWidth (), imageCursor.getHeight ());
+		int zoom = Math.max (1, Math.min (Math.round (UiScale.get ()), Cursor.getMaxCursorSize () / size));
+		int width = imageCursor.getWidth () * zoom;
+		int height = imageCursor.getHeight () * zoom;
 
 		// swap y-axis
-		for (int y = imageCursor.getHeight () - 1; y >= 0; --y) {
-			imageCursor.getRGB (0, y, imageCursor.getWidth (), 1, buffer, 0, imageCursor.getWidth ());
-			intBuffer.put (buffer);
+		IntBuffer intBuffer = BufferUtils.createIntBuffer (width * height);
+		for (int y = height - 1; y >= 0; --y) {
+			for (int x = 0; x < width; x++) {
+				intBuffer.put (imageCursor.getRGB (x / zoom, y / zoom));
+			}
 		}
 		intBuffer.rewind ();
 
 		try {
-			Mouse.setNativeCursor (new Cursor (imageCursor.getWidth (), imageCursor.getHeight (), 0, 15, 1, intBuffer, null));
+			Cursor previous = Mouse.setNativeCursor (new Cursor (width, height, 0, height - 1, 1, intBuffer, null));
+			if (previous != null) {
+				previous.destroy ();
+			}
 		}
 		catch (LWJGLException e) {
 			Log.log (Log.LEVEL_ERROR, "No native cursor support.", UtilsGL.class.getCanonicalName ());
@@ -423,32 +475,7 @@ public final class UtilsGL {
 
 
 	public static void drawString (String sMessage, int x, int y, ColorGL color) {
-		if (sMessage == null) {
-			return;
-		}
-
-		int[] aiMessage = new int [sMessage.length ()];
-		for (int i = 0; i < sMessage.length (); i++) {
-			aiMessage[i] = (int) sMessage.charAt (i);
-		}
-
-		int xOffset = x;
-		CharDef cd;
-		for (int j = 0; j < aiMessage.length; j++) {
-			cd = UtilFont.getCharDef (sMessage.charAt (j));
-
-			if (cd == null) {
-				continue;
-			}
-			if (color == null) {
-				GL11.glColor3f (1, 1, 1);
-			} else {
-				GL11.glColor3f (color.r, color.g, color.b);
-			}
-			UtilsGL.drawTexture (xOffset, y + cd.yoffset, xOffset + cd.width, y + cd.yoffset + cd.height, cd.xTex, cd.yTex, cd.xTex + cd.widthTex, cd.yTex + cd.heightTex);
-			xOffset += cd.xadvance;
-		}
-		GL11.glColor3f (1, 1, 1);
+		drawStringZ (sMessage, x, y, color, 0);
 	}
 
 
@@ -457,28 +484,40 @@ public final class UtilsGL {
 			return;
 		}
 
-		int[] aiMessage = new int [sMessage.length ()];
-		for (int i = 0; i < sMessage.length (); i++) {
-			aiMessage[i] = (int) sMessage.charAt (i);
+		if (color == null) {
+			GL11.glColor3f (1, 1, 1);
+		} else {
+			GL11.glColor3f (color.r, color.g, color.b);
 		}
 
-		int xOffset = x;
-		CharDef cd;
-		for (int j = 0; j < aiMessage.length; j++) {
-			cd = UtilFont.getCharDef (sMessage.charAt (j));
-
+		float scale = UiScale.get ();
+		float penX = x;
+		for (int i = 0; i < sMessage.length (); i++) {
+			CharDef cd = UtilFont.getCharDef (sMessage.charAt (i));
 			if (cd == null) {
 				continue;
 			}
-			if (color == null) {
-				GL11.glColor3f (1, 1, 1);
-			} else {
-				GL11.glColor3f (color.r, color.g, color.b);
-			}
-			UtilsGL.drawTextureZ (xOffset, y + cd.yoffset, xOffset + cd.width, y + cd.yoffset + cd.height, cd.xTex, cd.yTex, cd.xTex + cd.widthTex, cd.yTex + cd.heightTex, z);
-			xOffset += cd.xadvance;
+
+			// Whole screen pixels, or the text would be blurry
+			float x0 = Math.round ((penX + cd.xOffset) * scale) / scale;
+			float y0 = Math.round ((y + cd.yOffset) * scale) / scale;
+			drawCharZ (x0, y0, x0 + cd.width, y0 + cd.height, cd, z);
+			penX += cd.xAdvance;
 		}
 		GL11.glColor3f (1, 1, 1);
+	}
+
+
+	private static void drawCharZ (float x0, float y0, float x1, float y1, CharDef cd, int z) {
+		ATI_drawed = true;
+		GL11.glTexCoord2f (cd.texX0, cd.texY0);
+		GL11.glVertex3f (x0, y0, z);
+		GL11.glTexCoord2f (cd.texX0, cd.texY1);
+		GL11.glVertex3f (x0, y1, z);
+		GL11.glTexCoord2f (cd.texX1, cd.texY1);
+		GL11.glVertex3f (x1, y1, z);
+		GL11.glTexCoord2f (cd.texX1, cd.texY0);
+		GL11.glVertex3f (x1, y0, z);
 	}
 
 

@@ -40,6 +40,7 @@ import xaos.utils.ColorGL;
 import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3D;
+import xaos.utils.UiScale;
 import xaos.utils.Utils;
 import xaos.utils.UtilsAL;
 import xaos.utils.UtilsGL;
@@ -72,6 +73,7 @@ public final class CommandPanel {
     public static String COMMAND_MM_SWITCH_BURY = "SWITCHBURY"; //$NON-NLS-1$
     public static String COMMAND_MM_DELETE_ERROR = "MMDELETEERROR"; //$NON-NLS-1$
     public static String COMMAND_CHANGE_HOTKEY = "CHGHOTKEY"; //$NON-NLS-1$
+    public static String COMMAND_MM_SWITCH_UI_SCALE = "SWITCHUISCALE"; //$NON-NLS-1$
     public static String COMMAND_MM_SWITCH_PATHFINDING_LEVEL = "SWITCHPFL"; //$NON-NLS-1$
     public static String COMMAND_TOGGLE_MOD = "TOGGLEMOD"; //$NON-NLS-1$
     public static String COMMAND_SERVER_ADD = "ADDSERVER"; //$NON-NLS-1$
@@ -249,6 +251,10 @@ public final class CommandPanel {
         SmartMenu menuOptionsGraphics = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.16"), menuOptions, null, null, null, null); //$NON-NLS-1$
         SmartMenu menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.17"), null, CommandPanel.COMMAND_MM_TOGGLE_FULL_SCREEN, null, null, null); //$NON-NLS-1$
         menuAux.setDynamic(true);
+        menuOptionsGraphics.addItem(menuAux);
+        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.83"), null, CommandPanel.COMMAND_MM_SWITCH_UI_SCALE, null, null, null); //$NON-NLS-1$
+        menuAux.setDynamic(true);
+        menuAux.setMaintainOpen(true);
         menuOptionsGraphics.addItem(menuAux);
         menuOptionsGraphics.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
@@ -1102,6 +1108,9 @@ public final class CommandPanel {
             } else if (sCommand.equals(COMMAND_MM_TOGGLE_FULL_SCREEN)) {
                 UtilsGL.toggleFullScreen();
                 Utils.saveOptions();
+            } else if (sCommand.equals(COMMAND_MM_SWITCH_UI_SCALE)) {
+                UiScale.nextSetting();
+                Game.notifyScaleChanged();
             } else if (sCommand.equals(COMMAND_MM_SWITCH_MOUSE_SCROLL)) {
                 Game.setMouseScrollON(!Game.isMouseScrollON());
                 Utils.saveOptions();

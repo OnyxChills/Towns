@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Calendar;
 
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.GL11;
 import xaos.property.PropertyFile;
@@ -407,6 +406,10 @@ public final class MainMenuPanel implements Runnable {
         menuOptionsGraphics.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null, null));
 
         menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.17"), null, CommandPanel.COMMAND_MM_TOGGLE_FULL_SCREEN, null, null, null, textColor); //$NON-NLS-1$
+        menuAux.setDynamic(true);
+        menuAux.setBorderColor(borderColor);
+        menuOptionsGraphics.addItem(menuAux);
+        menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.83"), null, CommandPanel.COMMAND_MM_SWITCH_UI_SCALE, null, null, null, textColor); //$NON-NLS-1$
         menuAux.setDynamic(true);
         menuAux.setBorderColor(borderColor);
         menuOptionsGraphics.addItem(menuAux);
@@ -876,8 +879,8 @@ public final class MainMenuPanel implements Runnable {
         }
 
         if (isSettingSavegameName() || isSettingHotkey() || isSettingNewServer()) {
-            int mouseX = Mouse.getEventX();
-            int mouseY = UtilsGL.getHeight() - Mouse.getEventY() - 1;
+            int mouseX = UtilsGL.getMouseEventX();
+            int mouseY = UtilsGL.getMouseEventY();
             TypingPanel.render(mouseX, mouseY);
         }
     }

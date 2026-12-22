@@ -1776,6 +1776,7 @@ public final class Utils {
             pw.addSection("General Settings");
             pw.setProperty(MainProperties.WINDOW_WIDTH, UtilsGL.getLastWindowWidth());
             pw.setProperty(MainProperties.WINDOW_HEIGHT, UtilsGL.getLastWindowHeight());
+            pw.setProperty(MainProperties.UI_SCALE, UiScale.getSetting());
             pw.setProperty(MainProperties.FULLSCREEN, UtilsGL.isFullScreen());
             pw.setProperty(MainProperties.MUSIC, Game.isMusicON());
             pw.setProperty(MainProperties.VOLUME_MUSIC, Game.getVolumeMusic());
@@ -1872,6 +1873,8 @@ public final class Utils {
      * cadenas por otras)
      */
     public static String getDynamicString(String sString) {
+        sString = sString.replace("__UISCALE__", UiScale.getText()); //$NON-NLS-1$
+
         String sAux;
         int iIndex = sString.indexOf("__MUSIC__"); //$NON-NLS-1$
 

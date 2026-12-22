@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import xaos.TownsProperties;
@@ -1504,8 +1503,8 @@ public final class UIPanel {
 			return;
 		}
 
-		int mouseX = Mouse.getX ();
-		int mouseY = renderHeight - Mouse.getY () - 1;
+		int mouseX = UtilsGL.getMouseX ();
+		int mouseY = UtilsGL.getMouseY ();
 		delayTime++;
 		blinkTurns++;
 		if (blinkTurns >= MAX_BLINK_TURNS) {

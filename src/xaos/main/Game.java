@@ -74,6 +74,7 @@ import xaos.utils.Messages;
 import xaos.utils.Names;
 import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
+import xaos.utils.UiScale;
 import xaos.utils.Utils;
 import xaos.utils.UtilsAL;
 import xaos.utils.UtilsGL;
@@ -177,6 +178,7 @@ public final class Game {
 	private static String savegameName;
 
 	private boolean displayFullscreen = false;
+	private static boolean scaleChanged = false;
 
 
 	public Game () {
@@ -229,16 +231,22 @@ public final class Game {
 		FPS_MAINMENU = Towns.getPropertiesInt ("FPS_MAINMENU", FPS_MAINMENU); //$NON-NLS-1$
 		FPS_INGAME = Towns.getPropertiesInt ("FPS_INGAME", FPS_INGAME); //$NON-NLS-1$
 
+		UiScale.setSetting (Towns.getProperty (MainProperties.UI_SCALE, UiScale.AUTO));
+
 		// window size
 		int desktopWidth = Display.getDesktopDisplayMode ().getWidth ();
 		int desktopHeight = Display.getDesktopDisplayMode ().getHeight ();
 
-		final int configuredWidth = Towns.getProperty (MainProperties.WINDOW_WIDTH, (desktopWidth * 2) / 3);
-		final int configuredHeight = Towns.getProperty (MainProperties.WINDOW_HEIGHT, (desktopHeight * 2) / 3);
+		// Settings from before the interface scaled hold the old fixed window, too small for it to grow
+		final boolean oldSettings = Towns.getPropertiesString (MainProperties.UI_SCALE.getKey ()) == null;
+		final int defaultWidth = (desktopWidth * 2) / 3;
+		final int defaultHeight = (desktopHeight * 2) / 3;
+		final int configuredWidth = oldSettings ? defaultWidth : Towns.getProperty (MainProperties.WINDOW_WIDTH, defaultWidth);
+		final int configuredHeight = oldSettings ? defaultHeight : Towns.getProperty (MainProperties.WINDOW_HEIGHT, defaultHeight);
 		final boolean fullscreen = Towns.getProperty (MainProperties.FULLSCREEN, false);
 
 		int width = Math.max (MIN_DISPLAY_WIDTH, Math.min (desktopWidth, configuredWidth));
-		int height = Math.max (MIN_DISPLAY_HEIGHT, Math.min (desktopWidth, configuredHeight));
+		int height = Math.max (MIN_DISPLAY_HEIGHT, Math.min (desktopHeight, configuredHeight));
 
 		// Inicializamos OpenGL
 		UtilsGL.initGL (width, height, fullscreen);
@@ -1054,8 +1062,8 @@ public final class Game {
 	 * Obtiene eventos del mouse y llama al "panel" correspondiente según donde sea el click
 	 */
 	private void checkMouseEvents () {
-		int mouseX = Mouse.getEventX ();
-		int mouseY = UtilsGL.getHeight () - Mouse.getEventY () - 1;
+		int mouseX = UtilsGL.getMouseEventX ();
+		int mouseY = UtilsGL.getMouseEventY ();
 		int mouseButton;
 
 		while (Mouse.next ()) {
@@ -1403,12 +1411,12 @@ public final class Game {
 			}
 */
 
-			// Updateamos la pantalla / ventana
-			Display.update ();
-
 			if (takeScreenshot) {
 				takeScreenshot ();
 			}
+
+			// Updateamos la pantalla / ventana
+			Display.update ();
 
 			if (getPanelMainMenu ().isActive ()) {
 				Display.sync (FPS_MAINMENU); // Para "capear" a 30 fps
@@ -1717,7 +1725,9 @@ public final class Game {
 	 * handles a possible resize of the display
 	 */
 	private void handleResize () {
-		if (Display.wasResized () || Display.isFullscreen () != displayFullscreen) {
+		if (Display.wasResized () || Display.isFullscreen () != displayFullscreen || scaleChanged) {
+			scaleChanged = false;
+
 			int iWidth = Display.getWidth ();
 			int iHeight = Display.getHeight ();
 
@@ -1740,6 +1750,13 @@ public final class Game {
 				}
 			}
 
+			UtilsGL.onResize (iWidth, iHeight, Display.isFullscreen ());
+			UtilsGL.updateScale ();
+
+			// From here on, game pixels
+			iWidth = UtilsGL.getWidth ();
+			iHeight = UtilsGL.getHeight ();
+
 			MainPanel.resize (iWidth, iHeight);
 			if (Game.getWorld () == null) {
 				Game.getPanelUI ().resize (iWidth, iHeight, null, null, false);
@@ -1750,12 +1767,23 @@ public final class Game {
 			Game.getPanelCommand ().resize (iWidth - World.MAP_WIDTH, World.MAP_HEIGHT, World.MAP_WIDTH, iHeight - World.MAP_HEIGHT);
 			Game.getPanelMainMenu ().resize (0, 0, iWidth, iHeight);
 
+			if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU && getCurrentContextMenu () != null) {
+				getCurrentContextMenu ().resize ();
+			}
+
 			UtilsGL.initGLModes ();
-			UtilsGL.onResize (iWidth, iHeight, Display.isFullscreen ());
 			Utils.saveOptions ();
 
 			displayFullscreen = Display.isFullscreen ();
 		}
+	}
+
+
+	/**
+	 * Applies a new interface scale before the next frame
+	 */
+	public static void notifyScaleChanged () {
+		scaleChanged = true;
 	}
 
 
@@ -1796,9 +1824,9 @@ public final class Game {
 
 		try {
 			// Tomamos el pantallazo
-			GL11.glReadBuffer (GL11.GL_FRONT);
-			int width = UtilsGL.getWidth ();
-			int height = UtilsGL.getHeight ();
+			GL11.glReadBuffer (GL11.GL_BACK);
+			int width = Display.getWidth ();
+			int height = Display.getHeight ();
 			int bpp = 4; // Assuming a 32-bit display with a byte each for red, green, blue, and alpha.
 			ByteBuffer buffer = BufferUtils.createByteBuffer (width * height * bpp);
 			GL11.glReadPixels (0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);

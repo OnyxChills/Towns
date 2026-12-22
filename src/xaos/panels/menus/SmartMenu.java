@@ -12,7 +12,6 @@ import java.util.Locale;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -299,8 +298,8 @@ public class SmartMenu implements Externalizable {
 
         // Rectángulito rojo en el item marcado (excepto TYPE_TEXT)
         int iY;
-        int mouseX = Mouse.getX();
-        int mouseY = UtilsGL.getHeight() - Mouse.getY() - 1;
+        int mouseX = UtilsGL.getMouseX();
+        int mouseY = UtilsGL.getMouseY();
         int itemIndex = -1;
         if (isContext) {
             if (mouseX >= x && mouseX < (x + width) && mouseY >= y && mouseY < (y + getItems().size() * UtilFont.MAX_HEIGHT)) {

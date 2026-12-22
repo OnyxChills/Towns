@@ -18,7 +18,7 @@ This repository is the result of that decision.
 
 # Play and Build
 
-You need your own copy of Towns: the art, font and sound are not in this repository. On the first start, the launcher copies them from your Steam install into the build's game folder.
+You need your own copy of Towns: the art and sound are not in this repository. On the first start, the launcher copies them from your Steam install into the build's game folder.
 
 With any JDK 21 installed:
 
@@ -28,6 +28,8 @@ With any JDK 21 installed:
 Elsewhere, `windowsZip` needs an unpacked Windows JDK of the same version: `-PwindowsJdk=<folder>`.
 
 If Steam is not in its usual place, add `-Dtowns.steamFolder=<folder>`. Add `-Dtowns.debug=true` for the developer overlay and test commands. Saves are kept in `Towns Revived` in your home folder, apart from those of the Steam version.
+
+The interface and map grow with the screen. To pick a size yourself, use Options > Graphics > Interface size.
 
 
 # Code License

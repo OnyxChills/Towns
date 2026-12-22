@@ -1,49 +1,23 @@
 package xaos.utils;
 
+/**
+ * A character of the font. Sizes are in game pixels, texture coordinates go
+ * from 0 to 1.
+ */
 public final class CharDef {
 
-    /**
-     * The id of the character
-     */
-    public short id;
-    /**
-     * The x location on the sprite sheet
-     */
-    public short x;
-    /**
-     * The y location on the sprite sheet
-     */
-    public short y;
-    /**
-     * The width of the character image
-     */
-    public short width;
-    /**
-     * The height of the character image
-     */
-    public short height;
-    /**
-     * The yOffset location on the sprite sheet
-     */
-    public short yoffset;
-    /**
-     * The xadvance location on the sprite sheet
-     */
-    public short xadvance;
-    /**
-     * The x location on the sprite sheet
-     */
-    public float xTex;
-    /**
-     * The y location on the sprite sheet
-     */
-    public float yTex;
-    /**
-     * The width of the character image
-     */
-    public float widthTex;
-    /**
-     * The height of the character image
-     */
-    public float heightTex;
+    /** Where the image starts, from the pen position and the top of the line */
+    float xOffset;
+    float yOffset;
+    /** Size of the image */
+    float width;
+    float height;
+    /** Distance to the next character */
+    float xAdvance;
+
+    /** Location in the font texture */
+    float texX0;
+    float texY0;
+    float texX1;
+    float texY1;
 }
