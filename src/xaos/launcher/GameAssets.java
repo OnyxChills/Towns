@@ -44,6 +44,10 @@ final class GameAssets {
         return assets;
     }
 
+    static Path artFolder(Path gameFolder) throws IOException {
+        return gameFolder.resolve(load(gameFolder.resolve("towns.ini")).getProperty("GRAPHICS_FOLDER").trim());
+    }
+
     private static Properties load(Path file) throws IOException {
         Properties properties = new Properties();
         try (InputStream in = Files.newInputStream(file)) {
@@ -54,7 +58,6 @@ final class GameAssets {
 
     private void add(String folder, String name) {
         if (!name.trim().isEmpty()) {
-            // The new interface art lies outside the art folder, as "../ui/..."
             files.add(Path.of(folder + name.trim()).normalize().toString());
         }
     }

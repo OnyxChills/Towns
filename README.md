@@ -32,6 +32,13 @@ If Steam is not in its usual place, add `-Dtowns.steamFolder=<folder>`. Add `-Dt
 The interface and map grow with the screen. To pick a size yourself, use Options > Graphics > Interface size. Ctrl + mouse wheel, Page Up and Page Down zoom the map.
 
 
+# Art
+
+On the first start, the launcher also makes a version of the original art with twice the detail, for large screens. This happens on your computer, takes a few minutes and is kept in `data/graphics-2x` in the game folder. Delete that folder to have it made again. The network that does this is [Real-ESRGAN][]'s `realesr-animevideov3`, with its output halved to twice the original size (BSD 3-Clause, see `src/data/upscaler`).
+
+To replace a picture with your own, copy it from `Towns Revived/original-art` to `Towns Revived/my-art`, edit the copy and restart the game. The names are those in `graphics.ini`.
+
+
 # Code License
 
 The source code is released under the [GNU GPL v3 license][LICENSE].
@@ -51,10 +58,8 @@ The original game assets (including graphics, audio, and other media) used by th
 
 These assets remain the property of their respective authors and may be subject to separate usage and distribution restrictions. Therefore:
 
-- They must NOT be included in public forks of this repository
+- They must NOT be included in public forks of this repository. That includes the sharper versions the launcher makes
 - They must NOT be redistributed under the GPL or any other license without permission from their original authors
-
-The interface art in `src/data/ui/interface.png` was drawn from scratch for this repository and has the same license as the source code.
 
 This repository only contains code and/or assets that are safe and legal to redistribute under its license.
 
@@ -78,4 +83,5 @@ It's also the place to discuss ideas, mods, and the future of Towns with other c
 Thanks to everyone who has been part of this project.
 
 [Towns game]: https://store.steampowered.com/app/221020/Towns/
+[Real-ESRGAN]: https://github.com/xinntao/Real-ESRGAN
 [LICENSE]: ./LICENSE
