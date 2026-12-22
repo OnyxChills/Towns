@@ -2,6 +2,8 @@ package xaos.generator;
 
 import java.util.ArrayList;
 
+import xaos.data.LivingEntityData;
+import xaos.main.Game;
 import xaos.main.World;
 import xaos.tiles.Cell;
 import xaos.tiles.entities.living.LivingEntity;
@@ -9,16 +11,25 @@ import xaos.tiles.entities.living.LivingEntityManager;
 import xaos.tiles.entities.living.LivingEntityManagerItem;
 import xaos.utils.Log;
 import xaos.utils.Messages;
+import xaos.utils.Point3DShort;
 import xaos.utils.Utils;
 
 public class LivingEntityGenerator extends Generator {
+
+    /** On the gentler difficulties, wild enemies start at least this many tiles away from the first villagers */
+    private static final int SAFE_START_DISTANCE = 30;
+
+    /** On the gentler difficulties, how strong wild enemies are compared to the normal ones */
+    private static final int GENTLE_STRENGTH_PCT = 50;
 
     public final static String XML_FILE = "gen_livingentities.xml"; //$NON-NLS-1$
 
     /**
      * Lee del gen_livingentities.xml
+     *
+     * @param startingPoint where the first villagers are, or null
      */
-    public static void generateLivingEntities(Cell[][][] cells, String sCampaignID, String sMissionID) {
+    public static void generateLivingEntities(Cell[][][] cells, String sCampaignID, String sMissionID, Point3DShort startingPoint) {
         // Leemos el gen_livingentities.xml (si está en una misión se carga de otro sitio)
         Generator generator = new Generator();
         ArrayList<String> alPaths = Utils.getPathToFile(XML_FILE, sCampaignID, sMissionID);
@@ -33,7 +44,7 @@ public class LivingEntityGenerator extends Generator {
         for (int i = 0; i < generator.getList().size(); i++) {
             item = generator.getList().get(i);
             if (item.getName() == LivingEntityGeneratorItem.ITEM_ADD) {
-                addLivingEntity(item, cells);
+                addLivingEntity(item, cells, startingPoint);
             } else {
                 Log.log(Log.LEVEL_ERROR, Messages.getString("LivingEntityGenerator.0") + item.getName() + Messages.getString("ItemGenerator.1") + XML_FILE + "]", "LivingEntityGenerator"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
             }
@@ -61,11 +72,31 @@ public class LivingEntityGenerator extends Generator {
     }
 
     /**
+     * Whether a place is so close to the first villagers that an enemy there would reach them before they are settled
+     */
+    private static boolean isNear(Point3DShort startingPoint, int x, int y) {
+        return startingPoint != null && Math.abs(startingPoint.x - x) < SAFE_START_DISTANCE && Math.abs(startingPoint.y - y) < SAFE_START_DISTANCE;
+    }
+
+    /**
+     * Makes a wild enemy weaker, so a new town without weapons can survive it
+     */
+    private static void weaken(LivingEntity living) {
+        LivingEntityData data = living.getLivingEntityData();
+        data.setAttackBase(data.getAttackBase() * GENTLE_STRENGTH_PCT / 100);
+        data.setDefenseBase(data.getDefenseBase() * GENTLE_STRENGTH_PCT / 100);
+        data.setDamageBase(data.getDamageBase() * GENTLE_STRENGTH_PCT / 100);
+        data.setHealthPointsMAXBase(data.getHealthPointsMAXBase() * GENTLE_STRENGTH_PCT / 100);
+        data.setModifiers(living);
+        data.setHealthPoints(data.getHealthPointsMAXCurrent());
+    }
+
+    /**
      * Mete una living entity en el mundo
      *
      * @param item
      */
-    private static void addLivingEntity(GeneratorItem item, Cell[][][] cells) {
+    private static void addLivingEntity(GeneratorItem item, Cell[][][] cells, Point3DShort startingPoint) {
         // Leemos todos los nodos
         String entity = null, pointx = null, pointy = null, level = null;
         int qtty = 0;
@@ -96,6 +127,9 @@ public class LivingEntityGenerator extends Generator {
             return;
         }
 
+        // Hard raids and above keep the wild enemies as dangerous as they always were
+        boolean gentleStart = lemi.getType() == LivingEntity.TYPE_ENEMY && Game.getSiegeDifficulty() <= Game.SIEGE_DIFFICULTY_NORMAL;
+
         int x, y, z;
         Cell cell;
         boolean bOK;
@@ -124,8 +158,11 @@ public class LivingEntityGenerator extends Generator {
                 cell = cells[x][y][z];
             }
 
-            if (bOK && (LivingEntity.isCellAllowed(x, y, z) || cells[x][y][z].isCave()) && checkHabitatHeight(lemi, x, y, z) && (lemi.getHabitat() == null || z == (World.MAP_DEPTH - 1) || lemi.getHabitat().size() == 0 || lemi.getHabitat().contains(cells[x][y][z + 1].getTerrain().getTerrainID()))) {
-                World.addNewLiving(lemi.getIniHeader(), lemi.getType(), cells[x][y][z].isDiscovered(), x, y, z);
+            if (bOK && !(gentleStart && isNear(startingPoint, x, y)) && (LivingEntity.isCellAllowed(x, y, z) || cells[x][y][z].isCave()) && checkHabitatHeight(lemi, x, y, z) && (lemi.getHabitat() == null || z == (World.MAP_DEPTH - 1) || lemi.getHabitat().size() == 0 || lemi.getHabitat().contains(cells[x][y][z + 1].getTerrain().getTerrainID()))) {
+                LivingEntity living = World.addNewLiving(lemi.getIniHeader(), lemi.getType(), cells[x][y][z].isDiscovered(), x, y, z);
+                if (gentleStart && living != null) {
+                    weaken(living);
+                }
 
                 tryes = 200;
                 qtty--;
