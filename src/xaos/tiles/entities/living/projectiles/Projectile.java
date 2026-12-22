@@ -101,6 +101,19 @@ public class Projectile extends Tile implements Externalizable {
         return maxDistance;
     }
 
+    /**
+     * Shots lose strength over distance: full damage next to the attacker, half
+     * of it at the maximum distance.
+     *
+     * @return percentage of the damage, from 100 to 50
+     */
+    public static int getDamagePCT(int distance, int maxDistance) {
+        if (distance <= 1 || maxDistance <= 1) {
+            return 100;
+        }
+        return 100 - 50 * (Math.min(distance, maxDistance) - 1) / (maxDistance - 1);
+    }
+
     public LivingEntity getAttacker() {
         return attacker;
     }

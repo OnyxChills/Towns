@@ -54,7 +54,8 @@ final class GameAssets {
 
     private void add(String folder, String name) {
         if (!name.trim().isEmpty()) {
-            files.add(folder + name.trim());
+            // The new interface art lies outside the art folder, as "../ui/..."
+            files.add(Path.of(folder + name.trim()).normalize().toString());
         }
     }
 

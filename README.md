@@ -54,6 +54,8 @@ These assets remain the property of their respective authors and may be subject 
 - They must NOT be included in public forks of this repository
 - They must NOT be redistributed under the GPL or any other license without permission from their original authors
 
+The interface art in `src/data/ui/interface.png` was drawn from scratch for this repository and has the same license as the source code.
+
 This repository only contains code and/or assets that are safe and legal to redistribute under its license.
 
 

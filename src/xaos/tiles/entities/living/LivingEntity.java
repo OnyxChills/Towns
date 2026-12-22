@@ -1513,23 +1513,8 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 			// Si es ranged miramos la distáncia
 			int iDanyo;
 			if (rangedWeapon != null) {
-				// Calculamos el % de daño que hará según la distancia (de 100% a 20%)
-				int iDistancia = Math.max (Math.abs (attacker.getX () - victim.getX ()), Math.abs (attacker.getX () - victim.getX ()));
-				if (iRangedMaxDistance < 1) {
-					iRangedMaxDistance = 1;
-				}
-				if (iDistancia > iRangedMaxDistance) {
-					iDistancia = iRangedMaxDistance;
-				} else if (iDistancia < 1) {
-					iDistancia = 1;
-				}
-				// Calculamos el porcentaje
-				int iDistanciaPCT = iDistancia * 100 / iRangedMaxDistance;
-				if (iDistanciaPCT < 50) {
-					iDistanciaPCT = 50;
-				}
-
-				iDanyo = ((iRangedDamage * iDistanciaPCT) / 100);
+				int iDistancia = Math.max (Math.abs (attacker.getX () - victim.getX ()), Math.abs (attacker.getY () - victim.getY ()));
+				iDanyo = (iRangedDamage * Projectile.getDamagePCT (iDistancia, iRangedMaxDistance)) / 100;
 			} else {
 				iDanyo = attacker.getLivingEntityData ().getDamageCurrent ();
 			}
