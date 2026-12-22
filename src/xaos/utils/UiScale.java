@@ -1,8 +1,8 @@
 package xaos.utils;
 
-import org.lwjgl.opengl.Display;
 
 import xaos.main.Game;
+import xaos.platform.Window;
 
 /**
  * Size of the interface and the map. The game lays everything out in its own
@@ -51,7 +51,7 @@ public final class UiScale {
      * @return the step of the largest size that fits in the window
      */
     public static int getLargestStep() {
-        return (getLargest(Display.getWidth(), Display.getHeight()) - MIN) / STEP + 1;
+        return (getLargest(Window.getWidth(), Window.getHeight()) - MIN) / STEP + 1;
     }
 
     private static int getPercent(int step) {
@@ -75,8 +75,8 @@ public final class UiScale {
      * @return the percentage that this setting gives in the current window
      */
     private static int getShownPercent(int percent) {
-        int wanted = percent == AUTO ? Display.getDesktopDisplayMode().getHeight() * 100 / BASE_HEIGHT / STEP * STEP : percent;
-        return Math.max(MIN, Math.min(wanted, getLargest(Display.getWidth(), Display.getHeight())));
+        int wanted = percent == AUTO ? Window.getDesktopHeight() * 100 / BASE_HEIGHT / STEP * STEP : percent;
+        return Math.max(MIN, Math.min(wanted, getLargest(Window.getWidth(), Window.getHeight())));
     }
 
     /**

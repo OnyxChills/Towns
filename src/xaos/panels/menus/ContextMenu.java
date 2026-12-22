@@ -1,6 +1,5 @@
 package xaos.panels.menus;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.main.Game;
 import xaos.panels.CommandPanel;
@@ -191,9 +190,7 @@ public class ContextMenu {
         }
 
         // Texts
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(Game.TEXTURE_FONT_ID);
         if (hasTitle()) {
             UtilsGL.drawString(smartMenu.getName(), x + PADDING + ROW_MARGIN, y + PADDING + (TITLE_HEIGHT - UtilFont.MAX_HEIGHT) / 2 - 2, PanelStyle.COLOR_TITLE);
         }
@@ -206,7 +203,7 @@ public class ContextMenu {
             }
             iY += getRowHeight(i);
         }
-        UtilsGL.glEnd();
+        UtilsGL.end();
 
         if (iHovered != -1) {
             SmartMenu item = smartMenu.getItems().get(iHovered);

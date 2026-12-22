@@ -5,8 +5,6 @@ import java.awt.Point;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.GL11;
 
 import xaos.TownsProperties;
 import xaos.actions.ActionManager;
@@ -32,6 +30,8 @@ import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Input;
+import xaos.platform.Keys;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tiles.Tile;
@@ -1518,10 +1518,8 @@ public final class UIPanel {
 		 * BOTTOM menu panel
 		 */
 		int iCurrentTexture = tileBottomScrollLeft.getTextureID (); // Esta textura es la primera quese usa en el bottom menu
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		GL11.glColor4f (1, 1, 1, 1);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.setColor (1, 1, 1);
+		UtilsGL.begin (iCurrentTexture);
 
 		checkBlinkBottom = (blinkTurns >= MAX_BLINK_TURNS / 2) && TutorialFlow.isBlinkBottom ();
 		if (isBottomMenuPanelActive ()) {
@@ -1550,7 +1548,7 @@ public final class UIPanel {
 		iCurrentTexture = UtilsGL.setTexture (tileMinimapPanel, iCurrentTexture);
 		UtilsGL.drawTexture (minimapPanelX, minimapPanelY, minimapPanelX + MINIMAP_PANEL_WIDTH, minimapPanelY + MINIMAP_PANEL_HEIGHT, tileMinimapPanel.getTileSetTexX0 (), tileMinimapPanel.getTileSetTexY0 (), tileMinimapPanel.getTileSetTexX1 (), tileMinimapPanel.getTileSetTexY1 ());
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Minimap content
 		MiniMapPanel.render ();
@@ -1573,9 +1571,7 @@ public final class UIPanel {
 		 * Info
 		 */
 		iCurrentTexture = tileInfoPanel.getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		drawTile (tileInfoPanel, infoPanelPoint);
 		iCurrentTexture = UtilsGL.setTexture (tileDatePanel, iCurrentTexture);
 		drawTile (tileDatePanel, datePanelPoint);
@@ -1826,7 +1822,7 @@ public final class UIPanel {
 			UtilsGL.unsetColor ();
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Date
 		String sDate = Game.getWorld ().getDate ().toString ();
@@ -1841,9 +1837,7 @@ public final class UIPanel {
 		String sNumHeroes = Integer.toString (World.getNumHeroes ());
 		int numHeroesW = UtilFont.getWidth (sNumHeroes);
 
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		UtilsGL.drawString (sLevel, iconLevelPoint.x + tileIconLevel.getTileWidth () / 2 - sLevelW / 2, iconLevelPoint.y + tileIconLevel.getTileHeight () / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.BLACK);
 		UtilsGL.drawString (sNumCitizens, iconNumCitizensPoint.x + tileIconNumCitizens.getTileWidth () / 2 - numCitizensW / 2, iconNumCitizensPoint.y + tileIconNumCitizens.getTileHeight (), ColorGL.BLACK);
 		UtilsGL.drawString (sNumSoldiers, iconNumSoldiersPoint.x + tileIconNumSoldiers.getTileWidth () / 2 - numSoldiersW / 2, iconNumSoldiersPoint.y + tileIconNumSoldiers.getTileHeight (), ColorGL.BLACK);
@@ -1885,7 +1879,7 @@ public final class UIPanel {
 			// UtilsGL.drawStringWithBorder (sbEvents.toString (), 2, 2 + 10 * UtilFont.MAX_HEIGHT, ColorGL.WHITE, ColorGL.BLACK);
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Task
 		renderTask ();
@@ -2109,11 +2103,8 @@ public final class UIPanel {
 		checkBlinkRight = (blinkTurns >= MAX_BLINK_TURNS / 2) && TutorialFlow.isBlinkRight ();
 
 		if (isMenuPanelActive ()) {
-			// XAVI GL11.glColor4f (1, 1, 1, 1);
 			int iCurrentTexture = tileMenuPanel[0].getTextureID ();
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (iCurrentTexture);
 			renderBackground (tileMenuPanel, menuPanelPoint, MENU_PANEL_WIDTH, MENU_PANEL_HEIGHT);
 
 			int iItemMenu;
@@ -2189,23 +2180,17 @@ public final class UIPanel {
 				}
 			}
 
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 		}
 
 		// Botoncito open/close
 		if (isMenuPanelLocked ()) {
 			// Close menu icon
-			// XAVI GL11.glColor4f (1, 1, 1, 1);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, tileOpenRightMenuON.getTextureID ());
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (tileOpenRightMenuON.getTextureID ());
 			drawTile (tileOpenRightMenuON, tileOpenCloseRightMenuPoint, tileOpenRightMenuON.getTileWidth (), tileOpenRightMenuON.getTileHeight (), mousePanel == MOUSE_MENU_OPENCLOSE);
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 		} else {
-			// XAVI GL11.glColor4f (1, 1, 1, 1);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, tileOpenRightMenu.getTextureID ());
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (tileOpenRightMenu.getTextureID ());
 			if (checkBlinkRight) {
 				UtilsGL.setColorRed ();
 			}
@@ -2213,7 +2198,7 @@ public final class UIPanel {
 			if (checkBlinkRight) {
 				UtilsGL.unsetColor ();
 			}
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 		}
 	}
 
@@ -2223,9 +2208,7 @@ public final class UIPanel {
 
 		if (isProductionPanelActive ()) {
 			int iCurrentTexture = tileProductionPanel[0].getTextureID ();
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (iCurrentTexture);
 
 			renderBackground (tileProductionPanel, productionPanelPoint, PRODUCTION_PANEL_WIDTH, PRODUCTION_PANEL_HEIGHT);
 
@@ -2329,16 +2312,14 @@ public final class UIPanel {
 					}
 				}
 			}
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 
 			/*
 			 * ITEMS TEXTURES
 			 */
 			if (productionPanelMenu != null) {
 				iCurrentTexture = Game.TEXTURE_FONT_ID;
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 				bucle1: for (int y = 0; y < PRODUCTION_PANEL_NUM_ITEMS_Y; y++) {
 					for (int x = 0; x < PRODUCTION_PANEL_NUM_ITEMS_X; x++) {
@@ -2355,16 +2336,14 @@ public final class UIPanel {
 						}
 					}
 				}
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 			}
 
 			/*
 			 * NUMBERS
 			 */
 			if (productionPanelMenu != null) {
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 				String strValue;
 				HashMap<String, Integer> hmItemsOnQueue = Game.getWorld ().getTaskManager ().getItemsOnRegularQueue ();
@@ -2406,24 +2385,18 @@ public final class UIPanel {
 					}
 				}
 
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 			}
 		}
 
 		if (isProductionPanelLocked ()) {
 			// Close icon
-			// XAVI GL11.glColor4f (1, 1, 1, 1);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, tileOpenProductionPanelON.getTextureID ());
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (tileOpenProductionPanelON.getTextureID ());
 			drawTile (tileOpenProductionPanelON, tileOpenCloseProductionPanelPoint, tileOpenProductionPanelON.getTileWidth (), tileOpenProductionPanelON.getTileHeight (), mousePanel == MOUSE_PRODUCTION_OPENCLOSE);
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 		} else {
 			// Open icon
-			// XAVI GL11.glColor4f (1, 1, 1, 1);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, tileOpenProductionPanel.getTextureID ());
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (tileOpenProductionPanel.getTextureID ());
 			if (checkBlinkProduction) {
 				UtilsGL.setColorRed ();
 			}
@@ -2431,7 +2404,7 @@ public final class UIPanel {
 			if (checkBlinkProduction) {
 				UtilsGL.unsetColor ();
 			}
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 		}
 	}
 
@@ -2487,11 +2460,8 @@ public final class UIPanel {
 		Point pItem = isMouseOnTradeButtons (mouseX, mouseY);
 
 		// Fondo
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tileTradePanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tileTradePanel, tradePanelPoint, TRADE_PANEL_WIDTH, TRADE_PANEL_HEIGHT);
 
 		// Close button
@@ -2502,7 +2472,7 @@ public final class UIPanel {
 			drawTile (tileButtonCloseDisabled, tradePanelClosePoint);
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Miramos si hay caravana activa
 		CaravanData caravanData = Game.getWorld ().getCurrentCaravanData ();
@@ -2527,11 +2497,9 @@ public final class UIPanel {
 
 		if (sText != null && !bTrading) {
 			int iTextWidth = UtilFont.getWidth (sText);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (Game.TEXTURE_FONT_ID);
 			UtilsGL.drawStringWithBorder (sText, tradePanelPoint.x + TRADE_PANEL_WIDTH / 2 - iTextWidth / 2, tradePanelPoint.y + TRADE_PANEL_HEIGHT / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.ORANGE, ColorGL.BLACK);
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 			return;
 		}
 
@@ -2543,7 +2511,7 @@ public final class UIPanel {
 		}
 
 		// Renderizamos
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 
 		// Confirm button
 		if (!bTrading) {
@@ -2722,13 +2690,11 @@ public final class UIPanel {
 				}
 			}
 		}
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Números
 		int iTextWidth;
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		if (!bTrading) {
 			// Caravan
 			menu = tradePanel.getMenuCaravan ();
@@ -2804,7 +2770,7 @@ public final class UIPanel {
 		sText = Integer.toString (Game.getWorld ().getCoins ());
 		UtilsGL.drawString (sText, tradePanel.getTownCoinsIconPoint ().x + TradePanel.tileTradeTownCoins.getTileWidth () / 2 - UtilFont.getWidth (sText) / 2, tradePanel.getTownCoinsIconPoint ().y + TradePanel.tileTradeTownCoins.getTileHeight (), ColorGL.BLACK);
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -2812,11 +2778,8 @@ public final class UIPanel {
 		Point pItem = isMouseOnMessagesButtons (mouseX, mouseY);
 
 		// Fondo
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tileMessagesPanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tileMessagesPanel, messagesPanelPoint, MESSAGES_PANEL_WIDTH, MESSAGES_PANEL_HEIGHT);
 
 		// Close button
@@ -2878,16 +2841,13 @@ public final class UIPanel {
 		iCurrentTexture = UtilsGL.setTexture (tileMessagesPanelSubPanel[0], iCurrentTexture);
 		renderBackground (tileMessagesPanelSubPanel, messagesPanelSubPanelPoint, MESSAGES_PANEL_SUBPANEL_WIDTH, MESSAGES_PANEL_SUBPANEL_HEIGHT);
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Pages
 		String sText = MessagesPanel.getPagesCurrent (iMessagesType) + " / " + MessagesPanel.getPages (iMessagesType); //$NON-NLS-1$
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		UtilsGL.drawString (sText, messagePanelPagesPositionPoint.x - UtilFont.getWidth (sText) / 2, messagePanelPagesPositionPoint.y, ColorGL.BLACK);
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Mensajes
 		MessagesPanel.render (mouseX, mouseY, getMessagesPanelActive (), messagesPanelSubPanelPoint.x + tileMessagesPanel[3].getTileWidth (), messagesPanelSubPanelPoint.y + tileMessagesPanel[1].getTileHeight ());
@@ -2897,11 +2857,8 @@ public final class UIPanel {
 	private void renderPilePanel (int mouseX, int mouseY, int mousePanel) {
 		Point pItem = isMouseOnPileButtons (mouseX, mouseY);
 
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tileMatsPanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tileMatsPanel, pilePanelPoint, PILE_PANEL_WIDTH, PILE_PANEL_HEIGHT);
 
 		// Close button
@@ -2984,12 +2941,10 @@ public final class UIPanel {
 
 		iCurrentTexture = UtilsGL.setTexture (tileConfigUnlockAll, iCurrentTexture);
 		drawTile (tileConfigUnlockAll, pilePanelIconConfigUnlockAllPoint.x, pilePanelIconConfigUnlockAllPoint.y, (pItem != null && pItem.x == MOUSE_PILE_PANEL_BUTTONS_CONFIG_UNLOCK_ALL));
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Pages
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 		String sText = (pilePanelPageIndex + 1) + " / " + pilePanelMaxPages; //$NON-NLS-1$
 		UtilsGL.drawString (sText, pilePanelPagesPositionPoint.x - UtilFont.getWidth (sText) / 2, pilePanelPagesPositionPoint.y, ColorGL.BLACK);
@@ -3025,18 +2980,15 @@ public final class UIPanel {
 		}
 		UtilsGL.drawStringWithBorder (sTitle, pilePanelPoint.x + tileMatsPanel[3].getTileWidth (), pilePanelPoint.y + UtilFont.MAX_HEIGHT, ColorGL.ORANGE, ColorGL.BLACK);
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
 	private void renderProfessionsPanel (int mouseX, int mouseY, int mousePanel) {
 		Point pItem = isMouseOnProfessionsButtons (mouseX, mouseY);
 
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tileMatsPanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tileMatsPanel, professionsPanelPoint, PROFESSIONS_PANEL_WIDTH, PROFESSIONS_PANEL_HEIGHT);
 
 		// Close button
@@ -3102,12 +3054,10 @@ public final class UIPanel {
 			}
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Pages
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 		String sText = (professionsPanelPageIndex + 1) + " / " + professionsPanelMaxPages; //$NON-NLS-1$
 		UtilsGL.drawString (sText, professionsPanelPagesPositionPoint.x - UtilFont.getWidth (sText) / 2, professionsPanelPagesPositionPoint.y, ColorGL.BLACK);
@@ -3119,18 +3069,15 @@ public final class UIPanel {
 			UtilsGL.drawStringWithBorder (Messages.getString ("UIPanel.67"), professionsPanelPoint.x + tileMatsPanel[3].getTileWidth (), professionsPanelPoint.y + UtilFont.MAX_HEIGHT, ColorGL.ORANGE, ColorGL.BLACK); //$NON-NLS-1$
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
 	private void renderMatsPanel (int mouseX, int mouseY, int mousePanel) {
 		Point pItem = isMouseOnMatsButtons (mouseX, mouseY);
 
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tileMatsPanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tileMatsPanel, matsPanelPoint, MATS_PANEL_WIDTH, MATS_PANEL_HEIGHT);
 
 		// Close button
@@ -3192,12 +3139,10 @@ public final class UIPanel {
 				drawTile (tile, matsPanelItemPoints[i].x + tileBottomItem.getTileWidth () / 2 - tile.getTileWidth () / 2, matsPanelItemPoints[i].y + tileBottomItem.getTileHeight () / 2 - BOTTOM_ITEM_HEIGHT / 2, BOTTOM_ITEM_WIDTH, BOTTOM_ITEM_HEIGHT, false); // BOTTOM_ITEM_WIDTH, BOTTOM_ITEM_HEIGHT, false);
 			}
 		}
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Numbers
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		String sText;
 		for (int i = 0; i < iMax; i++) {
 			if (MatsPanelData.tileGroups.get (getMatsPanelActive ()).size () > (i + iIndex)) {
@@ -3210,7 +3155,7 @@ public final class UIPanel {
 		// Pages
 		sText = (matsIndexPages[getMatsPanelActive ()] + 1) + " / " + matsNumPages[getMatsPanelActive ()]; //$NON-NLS-1$
 		UtilsGL.drawString (sText, matsPanelPagesPositionPoint.x - UtilFont.getWidth (sText) / 2, matsPanelPagesPositionPoint.y, ColorGL.BLACK);
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -3231,11 +3176,8 @@ public final class UIPanel {
 
 		Point pItem = isMouseOnLivingsButtons (mouseX, mouseY);
 
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tileLivingsPanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tileLivingsPanel, livingsPanelPoint, LIVINGS_PANEL_WIDTH, LIVINGS_PANEL_HEIGHT);
 
 		// Close button
@@ -3335,11 +3277,9 @@ public final class UIPanel {
 				}
 
 				// Text
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 				iCurrentTexture = Game.TEXTURE_FONT_ID;
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 				// Group name
 				String sText = Game.getWorld ().getSoldierGroups ().getGroup (livingsPanelSoldiersGroupActive).getName ();
@@ -3348,11 +3288,9 @@ public final class UIPanel {
 
 			// Text
 			if (iCurrentTexture != Game.TEXTURE_FONT_ID) {
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 				iCurrentTexture = Game.TEXTURE_FONT_ID;
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 			}
 
 			// Group icons (1, 2, 3, 4, 5, 6, 7, 8)
@@ -3434,11 +3372,9 @@ public final class UIPanel {
 				}
 
 				// Text
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 				iCurrentTexture = Game.TEXTURE_FONT_ID;
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 				// Group name
 				String sText = Game.getWorld ().getCitizenGroups ().getGroup (livingsPanelCitizensGroupActive).getName ();
@@ -3447,11 +3383,9 @@ public final class UIPanel {
 
 			// Text
 			if (iCurrentTexture != Game.TEXTURE_FONT_ID) {
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 				iCurrentTexture = Game.TEXTURE_FONT_ID;
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 			}
 
 			// Group icons (1, 2, 3, 4, 5, 6, 7, 8)
@@ -3484,7 +3418,7 @@ public final class UIPanel {
 			iNumLivings = 0;
 		}
 		if (iNumLivings == 0) {
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 
 			String sText;
 			if (getLivingsPanelActive () == LIVINGS_PANEL_TYPE_CITIZENS) {
@@ -3498,9 +3432,7 @@ public final class UIPanel {
 			}
 
 			int iTextWidth = UtilFont.getWidth (sText);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (Game.TEXTURE_FONT_ID);
 			UtilsGL.drawStringWithBorder (sText, livingsPanelPoint.x + LIVINGS_PANEL_WIDTH / 2 - iTextWidth / 2, livingsPanelPoint.y + LIVINGS_PANEL_HEIGHT / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.ORANGE, ColorGL.BLACK);
 
 			// Restrict
@@ -3516,7 +3448,7 @@ public final class UIPanel {
 				UtilsGL.drawString (sText, (livingsPanelIconRestrictUpPoint.x + tileIconLevelUp.getTileWidth ()) + ((livingsPanelIconRestrictDownPoint.x) - (livingsPanelIconRestrictUpPoint.x + tileIconLevelUp.getTileWidth ())) / 2 - UtilFont.getWidth (sText) / 2, livingsPanelIconRestrictUpPoint.y + tileIconLevelUp.getTileHeight () / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.BLACK);
 			}
 
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 
 			return;
 		}
@@ -3844,14 +3776,12 @@ public final class UIPanel {
 			}
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Text
 		// Pages
 		String sText = iIndexPage + " / " + iNumPages; //$NON-NLS-1$
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		UtilsGL.drawString (sText, livingsPanelPagesPoint.x - UtilFont.getWidth (sText) / 2, livingsPanelPagesPoint.y, ColorGL.BLACK);
 
 		// Restrict
@@ -3867,7 +3797,7 @@ public final class UIPanel {
 			UtilsGL.drawString (sText, (livingsPanelIconRestrictUpPoint.x + tileIconLevelUp.getTileWidth ()) + ((livingsPanelIconRestrictDownPoint.x) - (livingsPanelIconRestrictUpPoint.x + tileIconLevelUp.getTileWidth ())) / 2 - UtilFont.getWidth (sText) / 2, livingsPanelIconRestrictUpPoint.y + tileIconLevelUp.getTileHeight () / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.BLACK);
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -3922,11 +3852,8 @@ public final class UIPanel {
 
 
 	private void renderPrioritiesPanel (int mouseX, int mouseY, int mousePanel) {
-		// XAVI GL11.glColor4f (1, 1, 1, 1);
 		int iCurrentTexture = tilePrioritiesPanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		renderBackground (tilePrioritiesPanel, prioritiesPanelPoint, PRIORITIES_PANEL_WIDTH, PRIORITIES_PANEL_HEIGHT);
 
 		// Items
@@ -3969,17 +3896,15 @@ public final class UIPanel {
 				drawTile (tilePrioritiesPanelDownIcon, point, ICON_WIDTH, ICON_HEIGHT, (pItem != null && pItem.x == MOUSE_PRIORITIES_PANEL_ITEMS_DOWN && pItem.y == i));
 			}
 		}
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Render priority numbers
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		for (int i = 0; i < PRIORITIES_PANEL_NUM_ITEMS - 1; i++) {
 			point = prioritiesPanelItemsPosition.get (i);
 			UtilsGL.drawStringWithBorder (Integer.toString ((i + 1)), point.x, point.y, ColorGL.WHITE, ColorGL.BLACK);
 		}
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -4010,39 +3935,30 @@ public final class UIPanel {
 		if (Game.getCurrentState () == Game.STATE_CREATING_TASK) {
 			Tile tile = Game.getCurrentTask ().getTile ();
 			if (tile != null) {
-				// XAVI GL11.glColor4f (1, 1, 1, 1);
 
 				// Round button
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, tileBottomItem.getTextureID ());
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (tileBottomItem.getTextureID ());
 				drawTile (tileBottomItem, taskX, taskY, BOTTOM_ITEM_WIDTH, BOTTOM_ITEM_HEIGHT, false);
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 
 				// Icon
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, tile.getTextureID ());
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (tile.getTextureID ());
 				drawTile (tile, taskX, taskY, BOTTOM_ITEM_WIDTH, BOTTOM_ITEM_HEIGHT, false);
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 
 				taskX += (BOTTOM_ITEM_WIDTH + PIXELS_TO_BORDER);
 				taskY += (BOTTOM_ITEM_HEIGHT / 4);
 			}
 		}
 
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, UIPanel.BLACK_TILE.getTextureID ());
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (UIPanel.BLACK_TILE.getTextureID ());
 		UtilsGL.drawTexture (taskX, taskY, taskX + taskWidth + 2, taskY + taskHeight + 2, UIPanel.BLACK_TILE.getTileSetTexX0 (), UIPanel.BLACK_TILE.getTileSetTexY0 (), UIPanel.BLACK_TILE.getTileSetTexX1 (), UIPanel.BLACK_TILE.getTileSetTexY1 ());
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 
 		// Texto
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (Game.TEXTURE_FONT_ID);
 		UtilsGL.drawString (taskString, taskX + 1, taskY + 1);
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -4059,9 +3975,7 @@ public final class UIPanel {
 		// Render del icono del tutorial
 		// Round button
 		int iCurrentTexture = tileBottomItem.getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (iCurrentTexture);
 		if (bCheckBlink) {
 			if (imagesPanel == null || (ImagesPanel.getCurrentFlowIndex () == 0 && !ImagesPanel.isVisible ())) {
 				UtilsGL.setColorRed ();
@@ -4078,7 +3992,7 @@ public final class UIPanel {
 		iCurrentTexture = UtilsGL.setTexture (iCurrentTexture, tileIconTutorial.getTextureID ());
 		drawTile (tileIconTutorial, iconTutorialPoint.x, iconTutorialPoint.y, BOTTOM_ITEM_WIDTH, BOTTOM_ITEM_HEIGHT, (mousePanel == MOUSE_TUTORIAL_ICON));
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -5024,8 +4938,7 @@ public final class UIPanel {
 					tooltipY += PanelStyle.TOOLTIP_PADDING_Y;
 					PanelStyle.renderTooltipPanel (tooltipX, tooltipY, tooltipWidth, tooltipHeight);
 					int iCurrentTexture = UIPanel.tileTooltipBackground.getTextureID ();
-					GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-					UtilsGL.glBegin (GL11.GL_QUADS);
+					UtilsGL.begin (iCurrentTexture);
 
 					// Iconos
 					int iCurrentHeight = tooltipY + UtilFont.MAX_HEIGHT + 2;
@@ -5043,11 +4956,10 @@ public final class UIPanel {
 							}
 						}
 					}
-					UtilsGL.glEnd ();
+					UtilsGL.end ();
 
 					// Textos
-					GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-					UtilsGL.glBegin (GL11.GL_QUADS);
+					UtilsGL.begin (Game.TEXTURE_FONT_ID);
 					iCurrentHeight = tooltipY;
 					UtilsGL.drawString (tooltip, tooltipX, iCurrentHeight, PanelStyle.COLOR_TITLE);
 					iCurrentHeight += UtilFont.MAX_HEIGHT + 2;
@@ -5067,7 +4979,7 @@ public final class UIPanel {
 						}
 					}
 
-					UtilsGL.glEnd ();
+					UtilsGL.end ();
 				}
 				// } else if (mousePanel == MOUSE_GODS_ICON) {
 				// ArrayList<GodData> alGods = Game.getWorld ().getGods ();
@@ -5111,15 +5023,9 @@ public final class UIPanel {
 				//
 				// // Renderizamos
 				// // Fondo
-				// GL11.glColor4f (1, 1, 1, 1);
-				// GL11.glBindTexture (GL11.GL_TEXTURE_2D, UIPanel.tileTooltipBackground.getTextureID ());
-				// UtilsGL.glBegin (GL11.GL_QUADS);
 				// UtilsGL.drawTexture (tooltipX, tooltipY - 4, tooltipX + tooltipWidth + 8, tooltipY + tooltipHeight + 4, UIPanel.tileTooltipBackground.getTileSetTexX0 (), UIPanel.tileTooltipBackground.getTileSetTexY0 (), UIPanel.tileTooltipBackground.getTileSetTexX1 (), UIPanel.tileTooltipBackground.getTileSetTexY1 ());
-				// UtilsGL.glEnd ();
 				//
 				// // Textos
-				// GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				// UtilsGL.glBegin (GL11.GL_QUADS);
 				// int iCurrentHeight = tooltipY;
 				// UtilsGL.drawString (tooltip, tooltipX, iCurrentHeight);
 				// iCurrentHeight += UtilFont.MAX_HEIGHT + 2;
@@ -5135,7 +5041,6 @@ public final class UIPanel {
 				// iCurrentHeight += UtilFont.MAX_HEIGHT + 2;
 				// }
 				//
-				// UtilsGL.glEnd ();
 				// }
 			}
 		}
@@ -7880,11 +7785,11 @@ public final class UIPanel {
 							if (!smItem.getCommand ().equalsIgnoreCase (CommandPanel.COMMAND_BACK)) {
 								CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 
-								if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+								if (Input.isControlDown ()) {
 									for (int rep = 0; rep < 99; rep++) {
 										CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 									}
-								} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+								} else if (Input.isShiftDown ()) {
 									CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 									CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 									CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
@@ -7914,11 +7819,11 @@ public final class UIPanel {
 								// Tutorial flow
 								Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_REGULAR_PLUS, null, smItem.getParameter ());
 
-								if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+								if (Input.isControlDown ()) {
 									for (int rep = 0; rep < 99; rep++) {
 										CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 									}
-								} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+								} else if (Input.isShiftDown ()) {
 									CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 									CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
 									CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
@@ -7940,11 +7845,11 @@ public final class UIPanel {
 								// Tutorial flow
 								Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_REGULAR_MINUS, null, smItem.getParameter ());
 
-								if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+								if (Input.isControlDown ()) {
 									for (int rep = 0; rep < 99; rep++) {
 										Game.getWorld ().getTaskManager ().removeFromQueue (smItem.getParameter ());
 									}
-								} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+								} else if (Input.isShiftDown ()) {
 									Game.getWorld ().getTaskManager ().removeFromQueue (smItem.getParameter ());
 									Game.getWorld ().getTaskManager ().removeFromQueue (smItem.getParameter ());
 									Game.getWorld ().getTaskManager ().removeFromQueue (smItem.getParameter ());
@@ -7966,11 +7871,11 @@ public final class UIPanel {
 								// Tutorial flow
 								Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_AUTOMATED_PLUS, null, smItem.getParameter ());
 
-								if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+								if (Input.isControlDown ()) {
 									for (int rep = 0; rep < 99; rep++) {
 										Game.getWorld ().getTaskManager ().addItemOnAutomatedQueue (smItem.getParameter ());
 									}
-								} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+								} else if (Input.isShiftDown ()) {
 									Game.getWorld ().getTaskManager ().addItemOnAutomatedQueue (smItem.getParameter ());
 									Game.getWorld ().getTaskManager ().addItemOnAutomatedQueue (smItem.getParameter ());
 									Game.getWorld ().getTaskManager ().addItemOnAutomatedQueue (smItem.getParameter ());
@@ -7992,11 +7897,11 @@ public final class UIPanel {
 								// Tutorial flow
 								Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_AUTOMATED_MINUS, null, smItem.getParameter ());
 
-								if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+								if (Input.isControlDown ()) {
 									for (int rep = 0; rep < 99; rep++) {
 										Game.getWorld ().getTaskManager ().removeItemOnAutomatedQueue (smItem.getParameter ());
 									}
-								} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+								} else if (Input.isShiftDown ()) {
 									Game.getWorld ().getTaskManager ().removeItemOnAutomatedQueue (smItem.getParameter ());
 									Game.getWorld ().getTaskManager ().removeItemOnAutomatedQueue (smItem.getParameter ());
 									Game.getWorld ().getTaskManager ().removeItemOnAutomatedQueue (smItem.getParameter ());
@@ -8194,11 +8099,11 @@ public final class UIPanel {
 		// ICONS
 		if (iPanel == MOUSE_ICON_LEVEL_UP) {
 			CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_UP, null, null, null, null, 0);
-			if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+			if (Input.isControlDown ()) {
 				for (int rep = 0; rep < 99; rep++) {
 					CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_UP, null, null, null, null, 0);
 				}
-			} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+			} else if (Input.isShiftDown ()) {
 				CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_UP, null, null, null, null, 0);
 				CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_UP, null, null, null, null, 0);
 				CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_UP, null, null, null, null, 0);
@@ -8209,11 +8114,11 @@ public final class UIPanel {
 		}
 		if (iPanel == MOUSE_ICON_LEVEL_DOWN) {
 			CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_DOWN, null, null, null, null, 0);
-			if (Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL)) {
+			if (Input.isControlDown ()) {
 				for (int rep = 0; rep < 99; rep++) {
 					CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_DOWN, null, null, null, null, 0);
 				}
-			} else if (Keyboard.isKeyDown (Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown (Keyboard.KEY_RSHIFT)) {
+			} else if (Input.isShiftDown ()) {
 				CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_DOWN, null, null, null, null, 0);
 				CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_DOWN, null, null, null, null, 0);
 				CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_DOWN, null, null, null, null, 0);
@@ -8405,7 +8310,7 @@ public final class UIPanel {
 	 * @return true if something is done
 	 */
 	public static boolean keyPressed (int tecla) {
-		if (tecla == Keyboard.KEY_ESCAPE) {
+		if (tecla == Keys.ESCAPE) {
 			if (imagesPanel != null && ImagesPanel.isVisible ()) {
 				ImagesPanel.setVisible (false);
 				return true;

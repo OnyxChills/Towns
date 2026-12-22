@@ -9,20 +9,20 @@ public class ImageData {
 	private final int width;
 	private final int height;
 	private final ByteBuffer imagePixels;
-	private final int format;
+	private final boolean alpha;
 
 
-	public ImageData (int width, int height, ByteBuffer imagePixels, int format) {
-		this (null, width, height, imagePixels, format);
+	public ImageData (int width, int height, ByteBuffer imagePixels, boolean alpha) {
+		this (null, width, height, imagePixels, alpha);
 	}
 
 
-	public ImageData (String fileName, int width, int height, ByteBuffer imagePixels, int format) {
+	public ImageData (String fileName, int width, int height, ByteBuffer imagePixels, boolean alpha) {
 		this.fileName = fileName;
 		this.width = width;
 		this.height = height;
 		this.imagePixels = imagePixels;
-		this.format = format;
+		this.alpha = alpha;
 	}
 
 
@@ -31,7 +31,7 @@ public class ImageData {
 		this.width = textureData.getWidth ();
 		this.height = textureData.getHeight ();
 		this.imagePixels = textureData.getImagePixels ();
-		this.format = textureData.getFormat ();
+		this.alpha = textureData.hasAlpha ();
 	}
 
 
@@ -50,8 +50,11 @@ public class ImageData {
 	}
 
 
-	public int getFormat () {
-		return format;
+	/**
+	 * @return true for 4 bytes (RGBA) per pixel, false for 3 (RGB)
+	 */
+	public boolean hasAlpha () {
+		return alpha;
 	}
 
 

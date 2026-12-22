@@ -7,14 +7,9 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Properties;
 
-import org.lwjgl.openal.AL;
-import org.newdawn.slick.openal.Audio;
-import org.newdawn.slick.openal.AudioLoader;
-import org.newdawn.slick.openal.SoundStore;
-import org.newdawn.slick.util.ResourceLoader;
-
 import xaos.Towns;
 import xaos.main.Game;
+import xaos.platform.Sound;
 
 public final class UtilsAL {
 
@@ -32,7 +27,7 @@ public final class UtilsAL {
 
     public final static String SOURCE_FX_BUILDING = "fxbuilding"; //$NON-NLS-1$
 
-    private static HashMap<String, Audio> hmAudio;
+    private static HashMap<String, Sound> hmAudio;
     private static boolean openALON;
 
     /**
@@ -41,10 +36,7 @@ public final class UtilsAL {
      * @return true si todo ok
      */
     private static boolean loadALData() {
-        hmAudio = new HashMap<String, Audio>();
-
-        // Deshabilitamos el log de la libreria
-        org.newdawn.slick.util.Log.setVerbose(false);
+        hmAudio = new HashMap<String, Sound>();
 
         Properties propsAudio = new Properties();
         try {
@@ -115,9 +107,9 @@ public final class UtilsAL {
                 }
             }
         }
-        Audio audio = null;
+        Sound audio = null;
         try {
-            audio = AudioLoader.getAudio("OGG", ResourceLoader.getResourceAsStream(sFilePath)); //$NON-NLS-1$
+            audio = Sound.load(sFilePath); //$NON-NLS-1$
         } catch (Exception e) {
         }
 
@@ -156,17 +148,17 @@ public final class UtilsAL {
             return;
         }
 
-        Audio audio = hmAudio.get(sKey);
+        Sound audio = hmAudio.get(sKey);
         if (audio != null) {
             if (isMusic(sKey)) {
                 if (!audio.isPlaying()) {
                     if (Game.isMusicON()) {
-                        audio.playAsMusic(1, 1, true);
+                        audio.playMusic();
                     }
                 }
             } else {
                 if (Game.isFXON()) {
-                    audio.playAsSoundEffect(1, 1, false);
+                    audio.playEffect();
                 }
             }
         }
@@ -177,7 +169,7 @@ public final class UtilsAL {
             return;
         }
 
-        Audio audio = hmAudio.get(sKey);
+        Sound audio = hmAudio.get(sKey);
         if (audio != null && audio.isPlaying()) {
             audio.stop();
         }
@@ -189,7 +181,7 @@ public final class UtilsAL {
         }
 
         Iterator<String> itAudios = hmAudio.keySet().iterator();
-        Audio audio;
+        Sound audio;
         String sKey;
         while (itAudios.hasNext()) {
             sKey = itAudios.next();
@@ -208,7 +200,7 @@ public final class UtilsAL {
         }
 
         Iterator<String> itAudios = hmAudio.keySet().iterator();
-        Audio audio;
+        Sound audio;
         String sKey;
         while (itAudios.hasNext()) {
             sKey = itAudios.next();
@@ -222,22 +214,15 @@ public final class UtilsAL {
     }
 
     public static void setMusicVolume(int iVolume) {
-        SoundStore ss = SoundStore.get();
-        if (ss != null) {
-            ss.setMusicVolume(0.1f * iVolume);
-            ss.setCurrentMusicVolume(0.1f * iVolume);
-        }
+        Sound.setMusicVolume(0.1f * iVolume);
     }
 
     public static void setFXVolume(int iVolume) {
-        SoundStore ss = SoundStore.get();
-        if (ss != null) {
-            ss.setSoundVolume(0.1f * iVolume);
-        }
+        Sound.setEffectVolume(0.1f * iVolume);
     }
 
     public static void destroy() {
-        AL.destroy();
+        Sound.close();
     }
 
     private static boolean isMusic(String sKey) {

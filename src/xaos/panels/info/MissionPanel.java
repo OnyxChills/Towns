@@ -3,7 +3,6 @@ package xaos.panels.info;
 import java.awt.Color;
 import java.util.ArrayList;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.campaign.CampaignManager;
 import xaos.campaign.MissionData;
@@ -92,9 +91,7 @@ public final class MissionPanel extends InfoPanel {
     public void render() {
         super.render();
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(Game.TEXTURE_FONT_ID);
         for (int i = 0; i < alText.size(); i++) {
             if (alCenter.get(i)) {
                 UtilsGL.drawString(alText.get(i), getX() + getWidth() / 2 - (UtilFont.getWidth(alText.get(i)) / 2), getY() + UtilFont.MAX_HEIGHT / 2 + (i * (UtilFont.MAX_HEIGHT + UtilFont.MAX_HEIGHT / 2)), alColor.get(i));
@@ -102,7 +99,7 @@ public final class MissionPanel extends InfoPanel {
                 UtilsGL.drawString(alText.get(i), getX() + UtilFont.MAX_WIDTH / 2, getY() + UtilFont.MAX_HEIGHT / 2 + (i * (UtilFont.MAX_HEIGHT + UtilFont.MAX_HEIGHT / 2)), alColor.get(i));
             }
         }
-        UtilsGL.glEnd();
+        UtilsGL.end();
     }
 */
 }

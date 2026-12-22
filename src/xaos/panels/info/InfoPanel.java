@@ -1,6 +1,5 @@
 package xaos.panels.info;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.main.Game;
 import xaos.panels.MainPanel;
@@ -69,13 +68,11 @@ public class InfoPanel {
     }
 
     public void render() {
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, UIPanel.BLACK_TILE.getTextureID());
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(UIPanel.BLACK_TILE.getTextureID());
 
         // Rectángulo negro
         UtilsGL.drawTexture(getX(), getY(), getX() + getWidth(), getY() + getHeight(), UIPanel.BLACK_TILE.getTileSetTexX0(), UIPanel.BLACK_TILE.getTileSetTexY0(), UIPanel.BLACK_TILE.getTileSetTexX1(), UIPanel.BLACK_TILE.getTileSetTexY1());
-        UtilsGL.glEnd();
+        UtilsGL.end();
     }
 
     public void mousePressed(int x, int y) {

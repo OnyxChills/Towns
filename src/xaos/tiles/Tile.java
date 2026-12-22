@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.ObjectInput;
 import java.io.ObjectOutput;
 
-import org.lwjgl.opengl.GL11;
 import xaos.property.PropertyFile;
 
 import xaos.Towns;
@@ -112,9 +111,9 @@ public class Tile implements Externalizable {
     }
 
     public void setTextureID(String sIniHeader, String sIniHeader2) {
-        TextureData texture = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "[" + sIniHeader + "]TEXTURE_FILE"), GL11.GL_REPLACE);
+        TextureData texture = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "[" + sIniHeader + "]TEXTURE_FILE"));
         if (texture == null) {
-            texture = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "[" + sIniHeader2 + "]TEXTURE_FILE"), GL11.GL_REPLACE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+            texture = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "[" + sIniHeader2 + "]TEXTURE_FILE")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             if (texture == null) {
                 Log.log(Log.LEVEL_ERROR, Messages.getString("Tile.6") + sIniHeader + Messages.getString("Tile.7") + sIniHeader2 + "]", getClass().toString()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                 Game.exit();

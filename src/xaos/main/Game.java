@@ -12,14 +12,6 @@ import java.util.StringTokenizer;
 
 import javax.imageio.ImageIO;
 
-import org.lwjgl.BufferUtils;
-import org.lwjgl.LWJGLException;
-import org.lwjgl.Sys;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.DisplayMode;
-import org.lwjgl.opengl.GL11;
 
 import xaos.Towns;
 import xaos.TownsProperties;
@@ -51,6 +43,11 @@ import xaos.panels.MiniMapPanel;
 import xaos.panels.TypingPanel;
 import xaos.panels.UIPanel;
 import xaos.panels.menus.ContextMenu;
+import xaos.platform.Input;
+import xaos.platform.Keys;
+import xaos.platform.PlatformException;
+import xaos.platform.Renderer;
+import xaos.platform.Window;
 import xaos.property.MainProperties;
 import xaos.skills.SkillManager;
 import xaos.tasks.Task;
@@ -112,7 +109,6 @@ public final class Game {
 	public static final int MIN_DISPLAY_HEIGHT = 600;
 
 	// public static boolean MULTITEXTURING_AVAILABLE = false;
-	public static boolean OPENGL_13_AVAILABLE = false;
 
 	public static boolean texturesLoaded = false;
 
@@ -236,8 +232,8 @@ public final class Game {
 		UiScale.setSetting (Towns.getProperty (MainProperties.UI_SCALE, UiScale.AUTO));
 
 		// window size
-		int desktopWidth = Display.getDesktopDisplayMode ().getWidth ();
-		int desktopHeight = Display.getDesktopDisplayMode ().getHeight ();
+		int desktopWidth = Window.getDesktopWidth ();
+		int desktopHeight = Window.getDesktopHeight ();
 
 		// Settings from before the interface scaled hold the old fixed window, too small for it to grow
 		final boolean oldSettings = Towns.getPropertiesString (MainProperties.UI_SCALE.getKey ()) == null;
@@ -253,37 +249,6 @@ public final class Game {
 		// Inicializamos OpenGL
 		UtilsGL.initGL (width, height, fullscreen);
 		UtilsAL.initAL (Game.getVolumeMusic (), Game.getVolumeFX ());
-
-		// OpenGL 1.3 or better
-		String sVersion = GL11.glGetString (GL11.GL_VERSION);
-		if (sVersion == null || sVersion.length () == 0) {
-			Log.log (Log.LEVEL_ERROR, "OpenGL version not available", "Game"); //$NON-NLS-1$ //$NON-NLS-2$
-		} else {
-			StringTokenizer tokenizer = new StringTokenizer (sVersion, "."); //$NON-NLS-1$
-			int iMajor = -1, iMinor = -1;
-			if (tokenizer.hasMoreTokens ()) {
-				try {
-					iMajor = Integer.parseInt (tokenizer.nextToken ());
-					if (tokenizer.hasMoreTokens ()) {
-						try {
-							iMinor = Integer.parseInt (tokenizer.nextToken ());
-						}
-						catch (Exception e) {
-						}
-					}
-				}
-				catch (Exception e) {
-				}
-			}
-
-			if (iMajor != -1 && iMinor != -1) {
-				if (iMajor > 1) {
-					OPENGL_13_AVAILABLE = true;
-				} else if (iMajor == 1) {
-					OPENGL_13_AVAILABLE = (iMinor >= 3);
-				}
-			}
-		}
 
 		// Depths
 		Cell.generateDepths ();
@@ -331,7 +296,7 @@ public final class Game {
 			// UtilsGL.clearAllCached ();
 			// Tenemos la lista de texturas, las cargamos
 			for (int i = 0; i < alNames.size (); i++) {
-				UtilsGL.loadTexture (alNames.get (i), GL11.GL_MODULATE);
+				UtilsGL.loadTexture (alNames.get (i));
 			}
 		}
 	}
@@ -1093,12 +1058,12 @@ public final class Game {
 		int mouseY = UtilsGL.getMouseEventY ();
 		int mouseButton;
 
-		while (Mouse.next ()) {
+		while (Input.nextMouseEvent ()) {
 			mouseX = UtilsGL.getMouseEventX ();
 			mouseY = UtilsGL.getMouseEventY ();
-			mouseButton = Mouse.getEventButton ();
+			mouseButton = Input.getEventButton ();
 
-			if (Mouse.getEventButtonState ()) {
+			if (Input.isEventButtonPressed ()) {
 				// Main menu
 				if (getPanelMainMenu ().isActive ()) {
 					getPanelMainMenu ().mousePressed (mouseX, mouseY, mouseButton);
@@ -1166,43 +1131,43 @@ public final class Game {
 			}
 
 			// Wheel
-			if (Mouse.getEventDWheel () != 0) {
+			if (Input.getEventWheel () != 0) {
 				if (getPanelMainMenu ().isActive ()) {
-					getPanelMainMenu ().mouseWheel (Mouse.getEventDWheel ());
+					getPanelMainMenu ().mouseWheel (Input.getEventWheel ());
 					continue;
 				}
 				if (isPauseMenuOpen ()) {
-					getCurrentContextMenu ().mouseWheel (Mouse.getEventDWheel ());
+					getCurrentContextMenu ().mouseWheel (Input.getEventWheel ());
 					continue;
 				}
 			}
-			if (Mouse.getEventDWheel () > 0) {
-				if (isControlDown ()) {
+			if (Input.getEventWheel () > 0) {
+				if (Input.isControlDown ()) {
 					MainPanel.zoom (true, mouseX, mouseY);
 				} else {
-					world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_UP);
+					world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEVEL_UP);
 				}
-			} else if (Mouse.getEventDWheel () < 0) {
-				if (isControlDown ()) {
+			} else if (Input.getEventWheel () < 0) {
+				if (Input.isControlDown ()) {
 					MainPanel.zoom (false, mouseX, mouseY);
 				} else {
-					world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEVEL_DOWN);
+					world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEVEL_DOWN);
 				}
 			}
 		}
 
 		// Bordes (scroll de mouse)
-		if (isMouseScrollON () && Mouse.isInsideWindow () && !isPauseMenuOpen ()) {
+		if (isMouseScrollON () && Input.isMouseInsideWindow () && !isPauseMenuOpen ()) {
 			if (!getPanelMainMenu ().isActive ()) {
 				final int BORDE = UIPanel.PIXELS_TO_BORDER; // Si se acerca X pixels al borde moveremos la cámara
 				if (mouseX < BORDE) {
 					if (Game.isMouseScrollEarsON () || !UIPanel.isMouseCloseToOpenCloseProductionIcon (mouseX, mouseY)) {
 						if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 							if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-								world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEFT);
+								world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
 							}
 						} else {
-							world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEFT);
+							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
 						}
 					}
 				} else if (mouseX > (UtilsGL.getWidth () - BORDE - 1)) {
@@ -1210,29 +1175,29 @@ public final class Game {
 					if (Game.isMouseScrollEarsON () || !UIPanel.isMouseCloseToOpenCloseMenuIcon (mouseX, mouseY)) {
 						if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 							if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-								world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_RIGHT);
+								world.keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
 							}
 						} else {
-							world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_RIGHT);
+							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
 						}
 					}
 				}
 				if (mouseY < BORDE) {
 					if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 						if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-							world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_UP);
+							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
 						}
 					} else {
-						world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_UP);
+						world.keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
 					}
 				} else if (mouseY > (UtilsGL.getHeight () - BORDE - 1)) {
 					if (Game.isMouseScrollEarsON () || !UIPanel.isMouseCloseToOpenCloseBottomIcon (mouseX, mouseY)) {
 						if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 							if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-								world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_DOWN);
+								world.keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
 							}
 						} else {
-							world.keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_DOWN);
+							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
 						}
 					}
 				}
@@ -1245,10 +1210,10 @@ public final class Game {
 	 * Obtiene los eventos de teclado y llama al World.keyPressed (int tecla)
 	 */
 	private void checkKeyboardEvents () {
-		while (Keyboard.next ()) {
-			if (Keyboard.getEventKeyState ()) {
+		while (Input.nextKeyEvent ()) {
+			if (Input.isEventKeyPressed ()) {
 				// Tecla pulsada
-				int iKEY = Keyboard.getEventKey ();
+				int iKEY = Input.getEventKey ();
 
 				// Main menu
 				if (getPanelMainMenu ().isActive ()) {
@@ -1269,13 +1234,13 @@ public final class Game {
 						UIPanel.closeTypingPanel ();
 					}
 				} else {
-					if (iKEY == Keyboard.KEY_ESCAPE && getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
+					if (iKEY == Keys.ESCAPE && getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 						// Back al contextMenu
 						if (!currentContextMenu.goBack ()) {
 							// No hay back posible, lo borramos
 							deleteCurrentContextMenu ();
 						}
-						// } else if (iKEY == Keyboard.KEY_ESCAPE && getCurrentState() == STATE_SHOWING_INFO_PANEL) {
+						// } else if (iKEY == Keys.ESCAPE && getCurrentState() == STATE_SHOWING_INFO_PANEL) {
 						// closeInfoPanel();
 					} else {
 						// Función
@@ -1313,9 +1278,9 @@ public final class Game {
 							UIPanel.setPrioritiesPanelActive (!UIPanel.isPrioritiesPanelActive ());
 						} else if (iFN == UtilsKeyboard.FN_SHOW_TRADE) {
 							UIPanel.setTradePanelActive (!UIPanel.isTradePanelActive ());
-							// } else if (iKEY == Keyboard.KEY_F5) {
+							// } else if (iKEY == Keys.F5) {
 							// UIPanel.setMenuPanelActive (!UIPanel.isMenuPanelActive ());
-							// } else if (iKEY == Keyboard.KEY_F6) {
+							// } else if (iKEY == Keys.F6) {
 							// UIPanel.setBottomMenuPanelActive (!UIPanel.isBottomMenuPanelActive ());
 						} else if (iFN == UtilsKeyboard.FN_TOGGLE_FULLSCREEN) {
 							UtilsGL.toggleFullScreen ();
@@ -1360,16 +1325,13 @@ public final class Game {
 	 * Se encarga de todo, OJO! No estamos extendiendo de runnable (single threaded)
 	 */
 	public void run () {
-		// long fps = 0;
-		// long lastFPS = (Sys.getTime () * 1000) / Sys.getTimerResolution ();
-
 		// Hacemos sonar la música del main menú
 		UtilsAL.play (UtilsAL.SOURCE_MUSIC_MAINMENU);
 //		int checkTrigger = (4 * FPS_INGAME); // Para que lo mire nada más empezar, en el primer ciclo
 //		boolean bVictory = false;
 
 //		int iMissionCompletedWidth = (UtilFont.getWidth (Messages.getString ("Game.2"))) / 2; //$NON-NLS-1$
-		while (!Display.isCloseRequested ()) {
+		while (!Window.isCloseRequested ()) {
 			handleResize ();
 
 			// Tratamos los eventos del mouse
@@ -1426,16 +1388,6 @@ public final class Game {
 */
 			}
 
-			// FPS
-			// if (((Sys.getTime () * 1000) / Sys.getTimerResolution ()) - lastFPS > 1000) {
-			//				Display.setTitle ("FPS: " + fps); //$NON-NLS-1$
-			// fps = 0;
-			// lastFPS += 1000;
-			// }
-			// fps++;
-			// Pongo este método pq dice la doc de LWJGL que actualiza los timers y tiene que llamarse lo más posible
-			Sys.getTimerResolution ();
-
 			// Render
 			// if (getPanelMainMenu ().isActive () || (world != null && World.getCitizenIDs ().size () == 0)) {
 			render ();
@@ -1443,11 +1395,9 @@ public final class Game {
 			// Misión completada?
 /*
 			if (bVictory) {
-				GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-				GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-				UtilsGL.glBegin (GL11.GL_QUADS);
+				UtilsGL.begin (Game.TEXTURE_FONT_ID);
 				UtilsGL.drawStringWithBorder (Messages.getString ("Game.2"), (MainPanel.renderWidth / 2) - iMissionCompletedWidth, MainPanel.renderHeight / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.RED, ColorGL.WHITE); //$NON-NLS-1$
-				UtilsGL.glEnd ();
+				UtilsGL.end ();
 
 				if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU && getCurrentContextMenu () != null) {
 					// ContextMenu
@@ -1460,18 +1410,7 @@ public final class Game {
 				takeScreenshot ();
 			}
 
-			// Updateamos la pantalla / ventana
-			Display.update ();
-
-			if (getPanelMainMenu ().isActive ()) {
-				Display.sync (FPS_MAINMENU); // Para "capear" a 30 fps
-			} else {
-				Display.sync (FPS_INGAME); // Para "capear" a 30 fps
-			}
-
-			// Borramos buffers
-			GL11.glClear (GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_ACCUM_BUFFER_BIT | GL11.GL_STENCIL_BUFFER_BIT);
-			// GL11.glClear (GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+			UtilsGL.showFrame (getPanelMainMenu ().isActive () ? FPS_MAINMENU : FPS_INGAME);
 
 			// if (getMainFrame ().isWantsToResize ()) {
 			// getMainFrame ().setWantsToResize (false);
@@ -1770,11 +1709,11 @@ public final class Game {
 	 * handles a possible resize of the display
 	 */
 	private void handleResize () {
-		if (Display.wasResized () || Display.isFullscreen () != displayFullscreen || scaleChanged) {
+		if (Window.wasResized () || Window.isFullscreen () != displayFullscreen || scaleChanged) {
 			scaleChanged = false;
 
-			int iWidth = Display.getWidth ();
-			int iHeight = Display.getHeight ();
+			int iWidth = Window.getWidth ();
+			int iHeight = Window.getHeight ();
 
 			boolean resetDisplayMode = false;
 			if (iWidth < MIN_DISPLAY_WIDTH) {
@@ -1788,14 +1727,14 @@ public final class Game {
 
 			if (resetDisplayMode) {
 				try {
-					Display.setDisplayMode (new DisplayMode (iWidth, iHeight));
+					Window.setSize (iWidth, iHeight);
 				}
-				catch (LWJGLException ex) {
+				catch (PlatformException ex) {
 					Log.log (Log.LEVEL_ERROR, "Problem encountered when setting the display mode: " + ex, "Game");
 				}
 			}
 
-			UtilsGL.onResize (iWidth, iHeight, Display.isFullscreen ());
+			UtilsGL.onResize (iWidth, iHeight, Window.isFullscreen ());
 			UtilsGL.updateScale ();
 
 			// From here on, game pixels
@@ -1819,7 +1758,7 @@ public final class Game {
 			UtilsGL.initGLModes ();
 			Utils.saveOptions ();
 
-			displayFullscreen = Display.isFullscreen ();
+			displayFullscreen = Window.isFullscreen ();
 		}
 	}
 
@@ -1851,11 +1790,6 @@ public final class Game {
 	}
 
 
-	private static boolean isControlDown () {
-		return Keyboard.isKeyDown (Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown (Keyboard.KEY_RCONTROL);
-	}
-
-
 	private static void takeScreenshot () {
 		takeScreenshot = false;
 
@@ -1874,12 +1808,10 @@ public final class Game {
 
 		try {
 			// Tomamos el pantallazo
-			GL11.glReadBuffer (GL11.GL_BACK);
-			int width = Display.getWidth ();
-			int height = Display.getHeight ();
-			int bpp = 4; // Assuming a 32-bit display with a byte each for red, green, blue, and alpha.
-			ByteBuffer buffer = BufferUtils.createByteBuffer (width * height * bpp);
-			GL11.glReadPixels (0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
+			int width = Window.getWidth ();
+			int height = Window.getHeight ();
+			int bpp = 4;
+			ByteBuffer buffer = Renderer.readPixels (width, height);
 
 			// Save
 			String format = "PNG"; //$NON-NLS-1$

@@ -2,7 +2,6 @@ package xaos.panels;
 
 import java.nio.ByteBuffer;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.main.Game;
 import xaos.main.World;
@@ -68,11 +67,9 @@ public final class MiniMapPanel {
         }
 
         // Pintamos la textura
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, minimapTextures[pointView.z].getTextureID());
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(minimapTextures[pointView.z].getTextureID());
         UtilsGL.drawTexture(renderX, renderY + renderHeight / 2, renderX + renderWidth / 2, renderY + renderHeight, renderX + renderWidth, renderY + renderHeight / 2, renderX + renderWidth / 2, renderY, 0, 0, 1, 1);
-        UtilsGL.glEnd();
+        UtilsGL.end();
 
         // Calculamos el tamaño del cuadrado amarillo teniendo en cuenta el tamaño del mainpanel y del minimapa
         int iSquareX = (pointView.x + pointView.y - (World.MAP_WIDTH - World.MAP_HEIGHT) / 2) / 2;
@@ -88,15 +85,13 @@ public final class MiniMapPanel {
         iSquareX += (renderX - iSquareWidth / 2);
         iSquareY += (renderY - iSquareHeight / 2);
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, YELLOW_TILE.getTextureID());
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.beginUntinted(YELLOW_TILE.getTextureID());
         // Pintamos el cuadrado amarillo
         UtilsGL.drawTexture(iSquareX, iSquareY, iSquareX + iSquareWidth, iSquareY + 1, YELLOW_TILE.getTileSetTexX0(), YELLOW_TILE.getTileSetTexY0(), YELLOW_TILE.getTileSetTexX1(), YELLOW_TILE.getTileSetTexY1());
         UtilsGL.drawTexture(iSquareX, iSquareY + iSquareHeight, iSquareX + iSquareWidth, iSquareY + iSquareHeight + 1, YELLOW_TILE.getTileSetTexX0(), YELLOW_TILE.getTileSetTexY0(), YELLOW_TILE.getTileSetTexX1(), YELLOW_TILE.getTileSetTexY1());
         UtilsGL.drawTexture(iSquareX, iSquareY, iSquareX + 1, iSquareY + iSquareHeight, YELLOW_TILE.getTileSetTexX0(), YELLOW_TILE.getTileSetTexY0(), YELLOW_TILE.getTileSetTexX1(), YELLOW_TILE.getTileSetTexY1());
         UtilsGL.drawTexture(iSquareX + iSquareWidth, iSquareY, iSquareX + iSquareWidth + 1, iSquareY + iSquareHeight, YELLOW_TILE.getTileSetTexX0(), YELLOW_TILE.getTileSetTexY0(), YELLOW_TILE.getTileSetTexX1(), YELLOW_TILE.getTileSetTexY1());
-        UtilsGL.glEnd();
+        UtilsGL.end();
 
     }
 
@@ -127,7 +122,7 @@ public final class MiniMapPanel {
         ImageData imageData = minimapTextures[level];
         if (imageData == null) {
             ByteBuffer buffer = ByteBuffer.allocateDirect(3 * World.MAP_WIDTH * World.MAP_HEIGHT);
-            imageData = new ImageData(World.MAP_WIDTH, World.MAP_HEIGHT, buffer, GL11.GL_RGB);
+            imageData = new ImageData(World.MAP_WIDTH, World.MAP_HEIGHT, buffer, false);
             newTexture = true;
         }
 
@@ -158,7 +153,7 @@ public final class MiniMapPanel {
         buffer.limit(buffer.capacity());
 
         if (newTexture) {
-            minimapTextures[level] = UtilsGL.loadTexture(imageData, GL11.GL_REPLACE);
+            minimapTextures[level] = UtilsGL.loadTexture(imageData);
         } else {
             UtilsGL.reloadTexture(minimapTextures[level]);
         }

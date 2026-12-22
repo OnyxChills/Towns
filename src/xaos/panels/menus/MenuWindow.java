@@ -2,11 +2,10 @@ package xaos.panels.menus;
 
 import java.util.ArrayList;
 
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
 
 import xaos.main.Game;
 import xaos.panels.CommandPanel;
+import xaos.platform.Input;
 import xaos.utils.ColorGL;
 import xaos.utils.Messages;
 import xaos.utils.PanelStyle;
@@ -224,7 +223,7 @@ class MenuWindow {
     }
 
     private void drag() {
-        if (!Mouse.isButtonDown(0)) {
+        if (!Input.isMouseButtonDown(0)) {
             draggedSlider = null;
             draggingScrollbar = false;
         }
@@ -445,11 +444,9 @@ class MenuWindow {
             // A function without keys
             return;
         }
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(Game.TEXTURE_FONT_ID);
         UtilsGL.drawString(text, left, middle - UtilFont.MAX_HEIGHT / 2, color);
-        UtilsGL.glEnd();
+        UtilsGL.end();
     }
 
     private static void drawCentered(String text, int center, int middle, ColorGL color) {

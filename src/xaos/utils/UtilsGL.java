@@ -8,8 +8,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -18,21 +16,15 @@ import java.util.HashMap;
 
 import javax.imageio.ImageIO;
 
-import org.lwjgl.BufferUtils;
-import org.lwjgl.LWJGLException;
-import org.lwjgl.input.Cursor;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.DisplayMode;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-
 import xaos.Towns;
 import xaos.data.GlobalEventData;
 import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.MainPanel;
-import xaos.panels.UIPanel;
+import xaos.platform.Input;
+import xaos.platform.PlatformException;
+import xaos.platform.Renderer;
+import xaos.platform.Window;
 import xaos.property.PropertyFile;
 import xaos.tiles.Cell;
 import xaos.tiles.Tile;
@@ -45,8 +37,9 @@ public final class UtilsGL {
 	/** Width and height of a sprite sheet with one pixel per game pixel */
 	private static final int SHEET_SIZE = 1024;
 
-	public static boolean ATI_begin = false;
-	public static boolean ATI_drawed = false;
+	// Between begin () and end ()
+	private static boolean drawing = false;
+	private static boolean drawnAny = false;
 
 	// Textures
 	private static int maxTextureId = 1;
@@ -61,38 +54,6 @@ public final class UtilsGL {
 	private static int lastWindowHeight;
 
 
-	public static DisplayMode getFullscreenDisplayMode () throws LWJGLException {
-		int iWidth = Display.getDesktopDisplayMode ().getWidth ();
-		int iHeight = Display.getDesktopDisplayMode ().getHeight ();
-
-		DisplayMode[] modes = Display.getAvailableDisplayModes ();
-		int freq = 0;
-
-		DisplayMode targetDisplayMode = null, current;
-		for (int i = 0; i < modes.length; i++) {
-			current = modes[i];
-
-			if ((current.getWidth () == iWidth) && (current.getHeight () == iHeight)) {
-				if ((targetDisplayMode == null) || (current.getFrequency () >= freq)) {
-					if ((targetDisplayMode == null) || (current.getBitsPerPixel () > targetDisplayMode.getBitsPerPixel ())) {
-						targetDisplayMode = current;
-						freq = targetDisplayMode.getFrequency ();
-					}
-				}
-
-				// If we've found a match for bpp and frequence against the
-				// original display mode then it's probably best to go for this one
-				// since it's most likely compatible with the monitor
-				if ((current.getBitsPerPixel () == Display.getDesktopDisplayMode ().getBitsPerPixel ()) && (current.getFrequency () == Display.getDesktopDisplayMode ().getFrequency ())) {
-					return current;
-				}
-			}
-		}
-
-		return null; // no display modes available
-	}
-
-
 	/**
 	 * inits the openGL system and sets the initial width and height for the window
 	 * 
@@ -104,21 +65,7 @@ public final class UtilsGL {
 		try {
 			lastWindowWidth = width;
 			lastWindowHeight = height;
-			if (bFullScreen) {
-				// Full screen
-				Display.setDisplayMode (getFullscreenDisplayMode ());
-			} else {
-				Display.setDisplayMode (new DisplayMode (width, height));
-			}
-
-			Display.setResizable (true);
-			Display.setFullscreen (bFullScreen);
-			Display.setVSyncEnabled (true);
-			Display.setTitle ("Towns");
-
-			ImageData iconImage = loadImage ("icon.png");
-			Display.setIcon (new ByteBuffer [] { iconImage.getImagePixels () });
-			Display.create ();
+			Window.open ("Towns", loadImage ("icon.png").getImagePixels (), width, height, bFullScreen);
 
 			UiScale.update ();
 			UtilFont.createTexture ();
@@ -134,36 +81,13 @@ public final class UtilsGL {
 
 
 	public static void initGLModes () {
-		GL11.glDisable (GL11.GL_LIGHTING);
-		GL11.glDisable (GL11.GL_DITHER);
-		GL11.glDisable (GL11.GL_STENCIL_TEST);
-		GL11.glDisable (GL11.GL_LINE_SMOOTH);
-		GL11.glDisable (GL11.GL_POINT_SMOOTH);
-		GL11.glDisable (GL11.GL_POLYGON_SMOOTH);
-
-		GL11.glViewport (0, 0, Display.getWidth (), Display.getHeight ());
-		GL11.glLoadIdentity ();
-		GL11.glMatrixMode (GL11.GL_PROJECTION);
-		GL11.glLoadIdentity ();
-		GL11.glOrtho (0, Display.getWidth () / UiScale.get (), Display.getHeight () / UiScale.get (), 0, -((World.MAP_WIDTH * World.MAP_HEIGHT * 1) + 68), 1);
-
-		GL11.glMatrixMode (GL11.GL_MODELVIEW);
-		GL11.glLoadIdentity ();
+		Renderer.init (Window.getWidth (), Window.getHeight (), UiScale.get (), World.MAP_WIDTH * World.MAP_HEIGHT + 68);
 		setZoom (1);
-
-		GL11.glEnable (GL11.GL_TEXTURE_2D);
-		GL11.glDisable (GL11.GL_DEPTH_TEST);
-		// GL11.glEnable (GL11.GL_DEPTH_TEST);
-		// GL11.glDepthFunc (GL11.GL_LEQUAL);
-		GL11.glEnable (GL11.GL_ALPHA_TEST);
-		GL11.glAlphaFunc (GL11.GL_GREATER, 0);
-		GL11.glEnable (GL11.GL_BLEND);
-		GL11.glBlendFunc (GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 	}
 
 
 	public static boolean isFullScreen () {
-		return Display.isFullscreen ();
+		return Window.isFullscreen ();
 	}
 
 
@@ -177,16 +101,15 @@ public final class UtilsGL {
 
 	public static void toggleFullScreen () {
 		try {
-			if (Display.isFullscreen ()) {
-				Display.setDisplayMode (new DisplayMode (lastWindowWidth, lastWindowHeight));
+			if (Window.isFullscreen ()) {
+				Window.setSize (lastWindowWidth, lastWindowHeight);
 			} else {
-				lastWindowWidth = Display.getWidth ();
-				lastWindowHeight = Display.getHeight ();
-				DisplayMode fullscreenDisplayMode = getFullscreenDisplayMode ();
-				Display.setDisplayModeAndFullscreen (fullscreenDisplayMode);
+				lastWindowWidth = Window.getWidth ();
+				lastWindowHeight = Window.getHeight ();
+				Window.setFullscreen ();
 			}
 		}
-		catch (LWJGLException e) {
+		catch (PlatformException e) {
 			Log.log (Log.LEVEL_ERROR, e.toString (), "UtilsGL"); //$NON-NLS-1$
 			Game.exit ();
 		}
@@ -204,22 +127,22 @@ public final class UtilsGL {
 
 
 	public static int getMouseX () {
-		return (int) (Mouse.getX () / UiScale.get ());
+		return (int) (Input.getMouseX () / UiScale.get ());
 	}
 
 
 	public static int getMouseY () {
-		return (int) ((Display.getHeight () - Mouse.getY () - 1) / UiScale.get ());
+		return (int) (Input.getMouseY () / UiScale.get ());
 	}
 
 
 	public static int getMouseEventX () {
-		return (int) (Mouse.getEventX () / UiScale.get ());
+		return (int) (Input.getEventMouseX () / UiScale.get ());
 	}
 
 
 	public static int getMouseEventY () {
-		return (int) ((Display.getHeight () - Mouse.getEventY () - 1) / UiScale.get ());
+		return (int) (Input.getEventMouseY () / UiScale.get ());
 	}
 
 
@@ -227,7 +150,7 @@ public final class UtilsGL {
 	 * Width in game pixels
 	 */
 	public static int getWidth () {
-		return (int) (Display.getWidth () / UiScale.get ());
+		return (int) (Window.getWidth () / UiScale.get ());
 	}
 
 
@@ -235,7 +158,7 @@ public final class UtilsGL {
 	 * Height in game pixels
 	 */
 	public static int getHeight () {
-		return (int) (Display.getHeight () / UiScale.get ());
+		return (int) (Window.getHeight () / UiScale.get ());
 	}
 
 
@@ -261,121 +184,84 @@ public final class UtilsGL {
 
 		// Whole multiples only, up to the largest cursor the system can show
 		int size = Math.max (imageCursor.getWidth (), imageCursor.getHeight ());
-		int zoom = Math.max (1, Math.min (Math.round (UiScale.get ()), Cursor.getMaxCursorSize () / size));
+		int zoom = Math.max (1, Math.min (Math.round (UiScale.get ()), Window.getMaxCursorSize () / size));
 		int width = imageCursor.getWidth () * zoom;
 		int height = imageCursor.getHeight () * zoom;
 
-		// swap y-axis
-		IntBuffer intBuffer = BufferUtils.createIntBuffer (width * height);
-		for (int y = height - 1; y >= 0; --y) {
+		int[] pixels = new int [width * height];
+		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
-				intBuffer.put (imageCursor.getRGB (x / zoom, y / zoom));
+				pixels[y * width + x] = imageCursor.getRGB (x / zoom, y / zoom);
 			}
 		}
-		intBuffer.rewind ();
 
 		try {
-			Cursor previous = Mouse.setNativeCursor (new Cursor (width, height, 0, height - 1, 1, intBuffer, null));
-			if (previous != null) {
-				previous.destroy ();
-			}
+			Window.setCursor (width, height, pixels);
 		}
-		catch (LWJGLException e) {
+		catch (PlatformException e) {
 			Log.log (Log.LEVEL_ERROR, "No native cursor support.", UtilsGL.class.getCanonicalName ());
 		}
 	}
 
 
-	// private static void setNativeCursor() throws Exception {
-	//        BufferedImage imageCursor = ImageIO.read(new File(Towns.getPropertiesString("GRAPHICS_FOLDER") + Towns.getPropertiesString(Towns.PropertyFile.PROPERTY_FILE_GRAPHICS, "CURSOR_FILE"))); //$NON-NLS-1$ //$NON-NLS-2$
-	//
-	// ImageData imageData = loadImage(imageCursor);
-	// if (imageData == null || imageData.imagePixels == null) {
-	// return;
-	// }
-	//
-	// byte[] texturePixels = imageData.imagePixels;
-	// byte[] texturePixels2 = new byte[texturePixels.length];
-	//
-	// // Giramos los pixels pq sale al revés
-	// int iPixel1, iPixel2;
-	// for (int x = 0; x < 16; x++) {
-	// for (int y = 0; y < 16; y++) {
-	// iPixel1 = (y * 16 * 4) + (x * 4);
-	// iPixel2 = ((15 - y) * 16 * 4) + (x * 4);
-	// for (int z = 0; z < 4; z++) {
-	// texturePixels2[iPixel1 + z] = texturePixels[iPixel2 + z];
-	// }
-	// }
-	// }
-	//
-	// /*
-	// * Note that the IntBuffer contains packed pixel data, so one int contains all four pixel components.
-	// */
-	// IntBuffer intbuf = ByteBuffer.allocateDirect(16 * 16 * 4 /* sizeof(int) */).order(ByteOrder.nativeOrder()).asIntBuffer();
-	//
-	// ByteBuffer pixels = ByteBuffer.wrap(texturePixels2);
-	//
-	// byte[] inPixel = new byte[4];
-	// for (int i = 0; i < (16 * 16); i++) {
-	// int outPixel = 0x00000000; // AARRGGBB
-	//
-	// inPixel[0] = pixels.get(); // RR
-	// inPixel[1] = pixels.get(); // GG
-	// inPixel[2] = pixels.get(); // BB
-	// inPixel[3] = pixels.get(); // AA
-	//
-	// outPixel |= inPixel[3] << 24; // AA
-	// outPixel |= inPixel[0] << 16; // RR
-	// outPixel |= inPixel[1] << 8; // GG
-	// outPixel |= inPixel[2]; // BB
-	//
-	// intbuf.put(outPixel);
-	// }
-	// intbuf.flip();
-	//
-	// try {
-	// Mouse.setNativeCursor(new Cursor(16, 16, 0, 15, 1, intbuf, null));
-	// } catch (LWJGLException e) {
-	// Log.log(Log.LEVEL_ERROR, "No native cursor support.", UtilsGL.class.getCanonicalName());
-	// }
-	// }
-	public static final void glBegin (final int mode) {
-		if (ATI_begin) {
-			glEnd ();
-		} else {
-			ATI_begin = true;
-		}
-
-		GL11.glBegin (mode);
+	/**
+	 * Starts drawing with a texture, which the current color darkens. Ends what was being drawn before.
+	 */
+	public static void begin (int textureID) {
+		begin (textureID, Renderer.Tint.MULTIPLY);
 	}
 
 
-	public static final void glEnd () {
-		if (ATI_begin) {
-			if (!ATI_drawed) {
+	/**
+	 * Starts drawing with a texture in its own colors
+	 */
+	public static void beginUntinted (int textureID) {
+		begin (textureID, Renderer.Tint.NONE);
+	}
+
+
+	private static void begin (int textureID, Renderer.Tint tint) {
+		end ();
+		Renderer.begin (textureID, tint);
+		drawing = true;
+	}
+
+
+	public static void end () {
+		if (drawing) {
+			if (!drawnAny) {
+				// Some ATI cards have trouble with an empty series
 				Tile tile = World.getTileRedCross ();
 				drawTexture (0, 0, tile.getTileWidth (), tile.getTileHeight (), tile.getTileSetTexX0 (), tile.getTileSetTexY0 (), tile.getTileSetTexX1 (), tile.getTileSetTexY1 (), ColorGL.WHITE, 0);
-				GL11.glColor4f (1, 1, 1, 1);
+				setColor (1, 1, 1);
 			}
 
-			ATI_begin = false;
-			ATI_drawed = false;
-			GL11.glEnd ();
+			drawing = false;
+			drawnAny = false;
+			Renderer.end ();
 		}
 	}
 
 
-	// public static void drawTextureZ (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, ColorGL color, int z) {
-	// GL11.glColor3f (color.r, color.g, color.b);
-	// drawTextureZ (x0, y0, x1, y1, texX0, texY0, texX1, texY1, z);
-	// }
-	//
-	//
-	// public static void drawTextureZ (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, ColorGL color, float transparency, int z) {
-	// GL11.glColor4f (color.r, color.g, color.b, transparency);
-	// drawTextureZ (x0, y0, x1, y1, texX0, texY0, texX1, texY1, z);
-	// }
+	/**
+	 * Shows what was drawn and starts the next frame
+	 */
+	public static void showFrame (int fps) {
+		Window.showFrame (fps);
+		Renderer.clear ();
+	}
+
+
+	public static void setColor (float red, float green, float blue) {
+		Renderer.setColor (red, green, blue, 1);
+	}
+
+
+	public static void setColor (float red, float green, float blue, float opacity) {
+		Renderer.setColor (red, green, blue, opacity);
+	}
+
+
 	/**
 	 * Moves a coordinate to the closest edge between two screen pixels. A texture
 	 * that covers only part of a pixel can show the neighbor in its sheet there.
@@ -394,99 +280,44 @@ public final class UtilsGL {
 
 
 	public static void drawTextureZ (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, int z) {
-		ATI_drawed = true;
-		GL11.glTexCoord2f (texX0, texY0);
-		GL11.glVertex3f (snap (x0), snap (y0), z);
-		GL11.glTexCoord2f (texX0, texY1);
-		GL11.glVertex3f (snap (x0), snap (y1), z);
-		GL11.glTexCoord2f (texX1, texY1);
-		GL11.glVertex3f (snap (x1), snap (y1), z);
-		GL11.glTexCoord2f (texX1, texY0);
-		GL11.glVertex3f (snap (x1), snap (y0), z);
+		drawnAny = true;
+		Renderer.vertex (snap (x0), snap (y0), z, texX0, texY0);
+		Renderer.vertex (snap (x0), snap (y1), z, texX0, texY1);
+		Renderer.vertex (snap (x1), snap (y1), z, texX1, texY1);
+		Renderer.vertex (snap (x1), snap (y0), z, texX1, texY0);
 	}
 
 
-	// public static void drawTextureZ (int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3, float texX0, float texY0, float texX1, float texY1, int z) {
-	// ATI_drawed = true;
-	// GL11.glTexCoord2f (texX0, texY0);
-	// GL11.glVertex3i (x0, y0, z);
-	// GL11.glTexCoord2f (texX0, texY1);
-	// GL11.glVertex3i (x1, y1, z);
-	// GL11.glTexCoord2f (texX1, texY1);
-	// GL11.glVertex3i (x2, y2, z);
-	// GL11.glTexCoord2f (texX1, texY0);
-	// GL11.glVertex3i (x3, y3, z);
-	// }
 	public static void drawTexture (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, ColorGL color) {
-		GL11.glColor3f (color.r, color.g, color.b);
+		setColor (color.r, color.g, color.b);
 		drawTexture (x0, y0, x1, y1, texX0, texY0, texX1, texY1);
 	}
 
 
 	public static void drawTexture (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, ColorGL color, float transparency) {
-		GL11.glColor4f (color.r, color.g, color.b, transparency);
+		setColor (color.r, color.g, color.b, transparency);
 		drawTexture (x0, y0, x1, y1, texX0, texY0, texX1, texY1);
 	}
 
 
 	public static void drawTexture (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1) {
-		ATI_drawed = true;
-		GL11.glTexCoord2f (texX0, texY0);
-		GL11.glVertex2f (snap (x0), snap (y0));
-		GL11.glTexCoord2f (texX0, texY1);
-		GL11.glVertex2f (snap (x0), snap (y1));
-		GL11.glTexCoord2f (texX1, texY1);
-		GL11.glVertex2f (snap (x1), snap (y1));
-		GL11.glTexCoord2f (texX1, texY0);
-		GL11.glVertex2f (snap (x1), snap (y0));
+		drawnAny = true;
+		Renderer.vertex (snap (x0), snap (y0), 0, texX0, texY0);
+		Renderer.vertex (snap (x0), snap (y1), 0, texX0, texY1);
+		Renderer.vertex (snap (x1), snap (y1), 0, texX1, texY1);
+		Renderer.vertex (snap (x1), snap (y0), 0, texX1, texY0);
 	}
 
 
 	public static void drawTexture (int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3, float texX0, float texY0, float texX1, float texY1) {
-		ATI_drawed = true;
-		GL11.glTexCoord2f (texX0, texY0);
-		GL11.glVertex2f (snap (x0), snap (y0));
-		GL11.glTexCoord2f (texX0, texY1);
-		GL11.glVertex2f (snap (x1), snap (y1));
-		GL11.glTexCoord2f (texX1, texY1);
-		GL11.glVertex2f (snap (x2), snap (y2));
-		GL11.glTexCoord2f (texX1, texY0);
-		GL11.glVertex2f (snap (x3), snap (y3));
+		drawnAny = true;
+		Renderer.vertex (snap (x0), snap (y0), 0, texX0, texY0);
+		Renderer.vertex (snap (x1), snap (y1), 0, texX0, texY1);
+		Renderer.vertex (snap (x2), snap (y2), 0, texX1, texY1);
+		Renderer.vertex (snap (x3), snap (y3), 0, texX1, texY0);
 	}
 
 
-	// public static void drawStringZ (String sMessage, int x, int y, int z) {
-	// drawStringZ (sMessage, x, y, null, z);
-	// }
-	//
-	//
-	// public static void drawStringZ (String sMessage, int x, int y, ColorGL color, int z) {
-	// if (sMessage == null) {
-	// return;
-	// }
-	//
-	// int[] aiMessage = new int [sMessage.length ()];
-	// for (int i = 0; i < sMessage.length (); i++) {
-	// aiMessage[i] = (int) sMessage.charAt (i);
-	// }
-	//
-	// int xOffset = x;
-	// CharDef cd;
-	// for (int j = 0; j < aiMessage.length; j++) {
-	// cd = UtilFont.getCharDef (sMessage.charAt (j));
-	//
-	// if (cd == null) {
-	// continue;
-	// }
-	// if (color == null) {
-	// GL11.glColor3f (1, 1, 1);
-	// } else {
-	// GL11.glColor3f (color.r, color.g, color.b);
-	// }
-	// UtilsGL.drawTextureZ (xOffset, y + cd.yoffset, xOffset + cd.width, y + cd.yoffset + cd.height, cd.xTex, cd.yTex, cd.xTex + cd.widthTex, cd.yTex + cd.heightTex, z);
-	// xOffset += cd.xadvance;
-	// }
-	// }
 	public static void drawString (String sMessage, int x, int y) {
 		drawString (sMessage, x, y, null);
 	}
@@ -508,9 +339,9 @@ public final class UtilsGL {
 		}
 
 		if (color == null) {
-			GL11.glColor3f (1, 1, 1);
+			setColor (1, 1, 1);
 		} else {
-			GL11.glColor3f (color.r, color.g, color.b);
+			setColor (color.r, color.g, color.b);
 		}
 
 		float penX = x;
@@ -526,20 +357,16 @@ public final class UtilsGL {
 			drawCharZ (x0, y0, x0 + cd.width, y0 + cd.height, cd, z);
 			penX += cd.xAdvance;
 		}
-		GL11.glColor3f (1, 1, 1);
+		setColor (1, 1, 1);
 	}
 
 
 	private static void drawCharZ (float x0, float y0, float x1, float y1, CharDef cd, int z) {
-		ATI_drawed = true;
-		GL11.glTexCoord2f (cd.texX0, cd.texY0);
-		GL11.glVertex3f (x0, y0, z);
-		GL11.glTexCoord2f (cd.texX0, cd.texY1);
-		GL11.glVertex3f (x0, y1, z);
-		GL11.glTexCoord2f (cd.texX1, cd.texY1);
-		GL11.glVertex3f (x1, y1, z);
-		GL11.glTexCoord2f (cd.texX1, cd.texY0);
-		GL11.glVertex3f (x1, y0, z);
+		drawnAny = true;
+		Renderer.vertex (x0, y0, z, cd.texX0, cd.texY0);
+		Renderer.vertex (x0, y1, z, cd.texX0, cd.texY1);
+		Renderer.vertex (x1, y1, z, cd.texX1, cd.texY1);
+		Renderer.vertex (x1, y0, z, cd.texX1, cd.texY0);
 	}
 
 
@@ -579,17 +406,10 @@ public final class UtilsGL {
 	 * Fills a rectangle with one color, without any texture
 	 */
 	public static void fillRect (int x0, int y0, int x1, int y1, ColorGL color, float opacity) {
-		glEnd ();
-		GL11.glDisable (GL11.GL_TEXTURE_2D);
-		GL11.glColor4f (color.r, color.g, color.b, opacity);
-		GL11.glBegin (GL11.GL_QUADS);
-		GL11.glVertex2f (snap (x0), snap (y0));
-		GL11.glVertex2f (snap (x0), snap (y1));
-		GL11.glVertex2f (snap (x1), snap (y1));
-		GL11.glVertex2f (snap (x1), snap (y0));
-		GL11.glEnd ();
-		GL11.glEnable (GL11.GL_TEXTURE_2D);
-		GL11.glColor4f (1, 1, 1, 1);
+		end ();
+		setColor (color.r, color.g, color.b, opacity);
+		Renderer.fillRect (snap (x0), snap (y0), snap (x1), snap (y1));
+		setColor (1, 1, 1);
 	}
 
 
@@ -601,11 +421,9 @@ public final class UtilsGL {
 			tooltipY = PanelStyle.keepInside (tooltipY, tooltipHeight, PanelStyle.TOOLTIP_PADDING_Y, renderHeight);
 
 			PanelStyle.renderTooltipPanel (tooltipX, tooltipY, tooltipWidth, tooltipHeight);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			glBegin (GL11.GL_QUADS);
+			begin (Game.TEXTURE_FONT_ID);
 			UtilsGL.drawString (tooltip, tooltipX, tooltipY, PanelStyle.COLOR_TEXT);
-			glEnd ();
+			end ();
 		}
 	}
 
@@ -616,7 +434,7 @@ public final class UtilsGL {
 	 * @param texture
 	 */
 	public static void deleteTexture (TextureData texture) {
-		GL11.glDeleteTextures (texture.getTextureID ());
+		Renderer.deleteTexture (texture.getTextureID ());
 		freeTextureIds.add (texture.getTextureID ());
 		if (texture.getFileName () != null) {
 			cachedImages.remove (texture.getFileName ());
@@ -719,7 +537,7 @@ public final class UtilsGL {
 			decoder.decode (buffer, decoder.getWidth () * 4, Format.RGBA);
 			buffer.flip ();
 
-			ImageData image = new ImageData (imageName, width, height, buffer, GL11.GL_RGBA);
+			ImageData image = new ImageData (imageName, width, height, buffer, true);
 			return image;
 		}
 		finally {
@@ -750,7 +568,7 @@ public final class UtilsGL {
 		}
 		byteBuffer.flip ();
 
-		return new ImageData (imageName, image.getWidth (), image.getHeight (), byteBuffer, GL11.GL_RGBA);
+		return new ImageData (imageName, image.getWidth (), image.getHeight (), byteBuffer, true);
 	}
 
 
@@ -758,11 +576,10 @@ public final class UtilsGL {
 	 * Loads the given texture and returns it. If the texture has been loaded before then it is returned from cache or if reloaded is true then it is reloaded from disk.
 	 * 
 	 * @param imageFile
-	 * @param textureMode
 	 * @param reload should the texture be reloaded when it was cached before?
 	 * @return
 	 */
-	public static TextureData loadTexture (String imageFile, int textureMode, boolean reload) {
+	public static TextureData loadTexture (String imageFile, boolean reload) {
 		if (imageFile == null) {
 			return null;
 		}
@@ -787,7 +604,7 @@ public final class UtilsGL {
 					cachedImages.put (imageFile, texture);
 				}
 
-				loadTexture (image, texture.getTextureID (), textureMode);
+				loadTexture (image, texture.getTextureID ());
 				return texture;
 			}
 		}
@@ -805,11 +622,10 @@ public final class UtilsGL {
 	 * Loads a texture into video memory
 	 * 
 	 * @param imageFile
-	 * @param textureMode
 	 * @return the texture ID, 0 if something fails, -1 in special cases (air)
 	 */
-	public static TextureData loadTexture (String imageFile, int textureMode) {
-		return loadTexture (imageFile, textureMode, false);
+	public static TextureData loadTexture (String imageFile) {
+		return loadTexture (imageFile, false);
 	}
 
 
@@ -817,13 +633,12 @@ public final class UtilsGL {
 	 * Loads a texture from a image data. Note that these textures are not cached at all.
 	 * 
 	 * @param image
-	 * @param textureMode
 	 * @return
 	 */
-	public static TextureData loadTexture (ImageData image, int textureMode) {
+	public static TextureData loadTexture (ImageData image) {
 		int textureID = getFreeTextureID ();
 		TextureData texture = new TextureData (image, textureID);
-		loadTexture (texture, textureID, textureMode);
+		loadTexture (texture, textureID);
 
 		return texture;
 	}
@@ -835,75 +650,15 @@ public final class UtilsGL {
 	 * @param texture
 	 */
 	public static void reloadTexture (TextureData texture) {
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, texture.getTextureID ());
-		GL11.glTexSubImage2D (GL11.GL_TEXTURE_2D, 0, 0, 0, texture.getWidth (), texture.getHeight (), texture.getFormat (), GL11.GL_UNSIGNED_BYTE, texture.getImagePixels ());
+		Renderer.updateTexture (texture.getTextureID (), texture.getWidth (), texture.getHeight (), texture.hasAlpha (), texture.getImagePixels ());
 	}
 
 
-	/**
-	 * loads a texture into the video memory
-	 * 
-	 * @param buffer
-	 * @param id
-	 * @param textureMode
-	 * @param width
-	 * @param height
-	 * @param format
-	 * @return
-	 */
-	private static void loadTexture (ImageData image, int id, int textureMode) {
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, id);
-		GL11.glPixelStorei (GL11.GL_UNPACK_ALIGNMENT, 1);
-		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
-		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+	private static void loadTexture (ImageData image, int id) {
 		// A sheet with extra detail is often drawn smaller than it is. Blend its pixels then, so that no lines go missing.
-		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, image.getWidth () > SHEET_SIZE ? GL11.GL_LINEAR : GL11.GL_NEAREST);
-		GL11.glTexEnvi (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, textureMode);
-
-		GL11.glTexImage2D (GL11.GL_TEXTURE_2D, 0, image.getFormat (), image.getWidth (), image.getHeight (), 0, image.getFormat (), GL11.GL_UNSIGNED_BYTE, image.getImagePixels ());
+		Renderer.loadTexture (id, image.getWidth (), image.getHeight (), image.hasAlpha (), image.getImagePixels (), image.getWidth () > SHEET_SIZE);
 	}
 
-
-	/**
-	 * Loads a texture into video memory
-	 * 
-	 * @return texture ID
-	 */
-	public static int reloadTexture (float[] textureFloats, int ID, float textureMode, int width, int height, int format) {
-		FloatBuffer buffer = BufferUtils.createFloatBuffer (textureFloats.length);
-		buffer.put (textureFloats);
-		buffer = (FloatBuffer) buffer.rewind ();
-
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, ID);
-		GL11.glTexSubImage2D (GL11.GL_TEXTURE_2D, 0, 0, 0, width, height, format, GL11.GL_FLOAT, buffer);
-
-		return ID;
-	}
-
-
-	// /**
-	// * Loads a texture into video memory
-	// *
-	// * @return texture ID
-	// */
-	// public static int loadTexture(float[] textureFloats, int ID, float textureMode, int width, int height, int format) {
-	// FloatBuffer buffer = BufferUtils.createFloatBuffer(textureFloats.length);
-	// buffer.put(textureFloats);
-	// buffer = (FloatBuffer) buffer.rewind();
-	//
-	// GL11.glBindTexture(GL11.GL_TEXTURE_2D, ID);
-	// GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-	// GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-	// GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
-	// GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-	// GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-	// GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, textureMode);
-	//
-	// GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, format, width, height, 0, format, GL11.GL_FLOAT, buffer);
-	//
-	// return ID;
-	// }
 
 	/**
 	 * Return the Image pixels in RGBA format.
@@ -945,7 +700,7 @@ public final class UtilsGL {
 			buffer.put ((byte) a);
 		}
 
-		return new ImageData (null, width, height, buffer, GL11.GL_RGBA);
+		return new ImageData (null, width, height, buffer, true);
 	}
 
 
@@ -1097,10 +852,7 @@ public final class UtilsGL {
 		int iTexture = tile.getTextureID ();
 
 		if (iTexture != iCurrentTexture) {
-			UtilsGL.glEnd ();
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, iTexture);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (iTexture);
 		}
 
 		return iTexture;
@@ -1109,10 +861,7 @@ public final class UtilsGL {
 
 	public static int setTexture (int iCurrentTexture, int iNewTexture) {
 		if (iNewTexture != iCurrentTexture) {
-			UtilsGL.glEnd ();
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, iNewTexture);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (iNewTexture);
 		}
 
 		return iNewTexture;
@@ -1153,26 +902,22 @@ public final class UtilsGL {
 			fBlue = 0.05f;
 		}
 
-		UtilsGL.glEnd ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_ADD);
+		begin (iTexture, Renderer.Tint.ADD);
 
 		if (cell.isLight ()) {
 			if (transparency) {
-				GL11.glColor4f (fRed, fGreen, fBlue, MainPanel.TRANSPARENCY);
+				setColor (fRed, fGreen, fBlue, MainPanel.TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fRed, fGreen, fBlue);
+				setColor (fRed, fGreen, fBlue);
 			}
 		} else {
 			GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
 			if (transparency) {
-				GL11.glColor4f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), MainPanel.TRANSPARENCY);
+				setColor (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), MainPanel.TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
+				setColor (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
 			}
 		}
-		UtilsGL.glBegin (GL11.GL_QUADS);
 
 		return iTexture;
 	}
@@ -1206,59 +951,39 @@ public final class UtilsGL {
 			fBlue = 0.1f;
 		}
 
-		UtilsGL.glEnd ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_ADD);
+		begin (iTexture, Renderer.Tint.ADD);
 
 		if (cell.isLight ()) {
 			if (transparency) {
-				GL11.glColor4f (fRed, fGreen, fBlue, MainPanel.TRANSPARENCY);
+				setColor (fRed, fGreen, fBlue, MainPanel.TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fRed, fGreen, fBlue);
+				setColor (fRed, fGreen, fBlue);
 			}
 		} else {
 			GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
 			if (transparency) {
-				GL11.glColor4f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), MainPanel.TRANSPARENCY);
+				setColor (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), MainPanel.TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
+				setColor (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
 			}
 		}
-		UtilsGL.glBegin (GL11.GL_QUADS);
 
 		return iTexture;
 	}
 
 
 	public static void setColorGreen () {
-		GL11.glColor3f (0.2f, 1f, 0.2f);
+		setColor (0.2f, 1f, 0.2f);
 	}
 
 
 	public static void setColorRed () {
-//		int iTexture = tile.getTextureID ();
-//
-//		UtilsGL.glEnd ();
-//		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iTexture);
-
-//		if (Game.OPENGL_13_AVAILABLE) {
-//			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
-//			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_ADD);
-//			GL11.glColor3f (0.4f, 0f, 0f);
-//			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL13.GL_SUBTRACT);
-//			GL11.glColor3f (0f, 0.5f, 0.5f);
-//		} else {
-//			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			GL11.glColor3f (1f, 0.2f, 0.2f);
-//		}
-//		UtilsGL.glBegin (GL11.GL_QUADS);
-
-//		return iTexture;
+		setColor (1f, 0.2f, 0.2f);
 	}
 
+
 	public static void unsetColor () {
-		GL11.glColor3f (1f, 1f, 1f);
+		setColor (1, 1, 1);
 	}
 
 
@@ -1290,33 +1015,28 @@ public final class UtilsGL {
 			fBlue = 0;
 		}
 
-		UtilsGL.glEnd ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, iTexture);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL13.GL_COMBINE);
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_ADD);
+		begin (iTexture, Renderer.Tint.ADD);
 
 		if (cell.isLight ()) {
 			if (transparency) {
-				GL11.glColor4f (fRed, fGreen, fBlue, MainPanel.TRANSPARENCY);
+				setColor (fRed, fGreen, fBlue, MainPanel.TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fRed, fGreen, fBlue);
+				setColor (fRed, fGreen, fBlue);
 			}
 		} else {
 			GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
 			if (transparency) {
-				GL11.glColor4f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), MainPanel.TRANSPARENCY);
+				setColor (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), MainPanel.TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
+				setColor (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
 			}
 		}
-
-		UtilsGL.glBegin (GL11.GL_QUADS);
 
 		return iTexture;
 	}
 
 
 	public static void destroy () {
-		Display.destroy ();
+		Window.close ();
 	}
 }

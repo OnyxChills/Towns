@@ -2,10 +2,10 @@ package xaos.panels;
 
 import java.awt.Rectangle;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.GL11;
 
 import xaos.main.Game;
+import xaos.platform.Input;
+import xaos.platform.Keys;
 import xaos.utils.ColorGL;
 import xaos.utils.Messages;
 import xaos.utils.PanelStyle;
@@ -116,9 +116,7 @@ public class TypingPanel {
             renderButton(getConfirmButton(), mousePanel == UIPanel.MOUSE_TYPING_PANEL_CONFIRM);
         }
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(Game.TEXTURE_FONT_ID);
         UtilsGL.drawString(getTitle(), iLeft, panel.y + PADDING, PanelStyle.COLOR_TITLE);
         if (getSubTitle() != null) {
             UtilsGL.drawString(getSubTitle(), iLeft, panel.y + PADDING + LINE_HEIGHT, PanelStyle.COLOR_BAD);
@@ -130,7 +128,7 @@ public class TypingPanel {
         if (hasConfirmButton()) {
             drawCentered(Messages.getString("TypingPanel.2"), getConfirmButton()); //$NON-NLS-1$
         }
-        UtilsGL.glEnd();
+        UtilsGL.end();
     }
 
     private static void renderButton(Rectangle button, boolean hovered) {
@@ -152,7 +150,7 @@ public class TypingPanel {
      * @return
      */
     public static boolean keyPressed(int key) {
-        return keyPressed(key, Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT));
+        return keyPressed(key, Input.isShiftDown());
     }
 
     /**
@@ -165,10 +163,10 @@ public class TypingPanel {
      */
     public static boolean keyPressed(int key, boolean shift) {
         if (TYPING_TYPE == TYPE_REDEFINE_KEYS) {
-            if (key == Keyboard.KEY_ESCAPE) {
+            if (key == Keys.ESCAPE) {
                 return true;
             }
-            if (key == Keyboard.KEY_LSHIFT || key == Keyboard.KEY_RSHIFT) {
+            if (key == Keys.LSHIFT || key == Keys.RSHIFT) {
                 return false;
             }
 
@@ -176,14 +174,14 @@ public class TypingPanel {
             return true;
         }
 
-        if (key == Keyboard.KEY_BACK || key == Keyboard.KEY_DELETE) {
+        if (key == Keys.BACK || key == Keys.DELETE) {
             if (getNewText().length() > 0) {
                 setNewText(getNewText().substring(0, getNewText().length() - 1));
             }
-        } else if (key == Keyboard.KEY_ESCAPE) {
+        } else if (key == Keys.ESCAPE) {
             setNewText(getOldText());
             return true;
-        } else if (key == Keyboard.KEY_RETURN) {
+        } else if (key == Keys.RETURN) {
             String sNewName = getNewText().trim();
             setNewText(sNewName);
 
@@ -215,89 +213,89 @@ public class TypingPanel {
 
     public static String getKeyString(int key, boolean shift) {
         switch (key) {
-            case Keyboard.KEY_SPACE:
+            case Keys.SPACE:
                 return " "; //$NON-NLS-1$
-            case Keyboard.KEY_A:
+            case Keys.A:
                 return (shift) ? "A" : "a"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_B:
+            case Keys.B:
                 return (shift) ? "B" : "b"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_C:
+            case Keys.C:
                 return (shift) ? "C" : "c"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_D:
+            case Keys.D:
                 return (shift) ? "D" : "d"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_E:
+            case Keys.E:
                 return (shift) ? "E" : "e"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_F:
+            case Keys.F:
                 return (shift) ? "F" : "f"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_G:
+            case Keys.G:
                 return (shift) ? "G" : "g"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_H:
+            case Keys.H:
                 return (shift) ? "H" : "h"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_I:
+            case Keys.I:
                 return (shift) ? "I" : "i"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_J:
+            case Keys.J:
                 return (shift) ? "J" : "j"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_K:
+            case Keys.K:
                 return (shift) ? "K" : "k"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_L:
+            case Keys.L:
                 return (shift) ? "L" : "l"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_M:
+            case Keys.M:
                 return (shift) ? "M" : "m"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_N:
+            case Keys.N:
                 return (shift) ? "N" : "n"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_O:
+            case Keys.O:
                 return (shift) ? "O" : "o"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_P:
+            case Keys.P:
                 return (shift) ? "P" : "p"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_Q:
+            case Keys.Q:
                 return (shift) ? "Q" : "q"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_R:
+            case Keys.R:
                 return (shift) ? "R" : "r"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_S:
+            case Keys.S:
                 return (shift) ? "S" : "s"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_T:
+            case Keys.T:
                 return (shift) ? "T" : "t"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_U:
+            case Keys.U:
                 return (shift) ? "U" : "u"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_V:
+            case Keys.V:
                 return (shift) ? "V" : "v"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_W:
+            case Keys.W:
                 return (shift) ? "W" : "w"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_X:
+            case Keys.X:
                 return (shift) ? "X" : "x"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_Y:
+            case Keys.Y:
                 return (shift) ? "Y" : "y"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_Z:
+            case Keys.Z:
                 return (shift) ? "Z" : "z"; //$NON-NLS-1$ //$NON-NLS-2$
 
-            case Keyboard.KEY_0:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "0"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_1:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "1"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_2:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "2"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_3:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "3"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_4:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "4"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_5:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "5"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_6:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "6"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_7:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "7"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_8:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "8"; //$NON-NLS-1$ //$NON-NLS-2$
-            case Keyboard.KEY_9:
-                return (shift) ? "" + Keyboard.getEventCharacter() : "9"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_0:
+                return (shift) ? "" + Input.getEventCharacter() : "0"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_1:
+                return (shift) ? "" + Input.getEventCharacter() : "1"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_2:
+                return (shift) ? "" + Input.getEventCharacter() : "2"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_3:
+                return (shift) ? "" + Input.getEventCharacter() : "3"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_4:
+                return (shift) ? "" + Input.getEventCharacter() : "4"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_5:
+                return (shift) ? "" + Input.getEventCharacter() : "5"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_6:
+                return (shift) ? "" + Input.getEventCharacter() : "6"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_7:
+                return (shift) ? "" + Input.getEventCharacter() : "7"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_8:
+                return (shift) ? "" + Input.getEventCharacter() : "8"; //$NON-NLS-1$ //$NON-NLS-2$
+            case Keys.NUM_9:
+                return (shift) ? "" + Input.getEventCharacter() : "9"; //$NON-NLS-1$ //$NON-NLS-2$
 
             // Server chars
-            case Keyboard.KEY_SLASH:
-            case Keyboard.KEY_DIVIDE:
+            case Keys.SLASH:
+            case Keys.DIVIDE:
                 if (TYPING_TYPE == TYPE_ADD_SERVER) {
                     return "/"; //$NON-NLS-1$
                 }
-            case Keyboard.KEY_PERIOD:
+            case Keys.PERIOD:
                 if (TYPING_TYPE == TYPE_ADD_SERVER) {
                     return "."; //$NON-NLS-1$
                 }
