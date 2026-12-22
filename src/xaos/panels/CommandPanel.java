@@ -343,11 +343,8 @@ public final class CommandPanel {
         menuOptionsPerformance.addItem(menuAux);
 
         menuOptions.addItem(menuOptionsGraphics);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsAudio);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsGame);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsPerformance);
         menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
@@ -989,31 +986,25 @@ public final class CommandPanel {
                     Game.deleteCurrentTask();
                 }
                 ContextMenu menuExit = new ContextMenu();
+                menuExit.setPauseMenu(true);
                 SmartMenu smExit = new SmartMenu();
+                smExit.setName(Messages.getString("CommandPanel.11")); //$NON-NLS-1$
+                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.10"), null, COMMAND_CLOSE_CONTEXT, null)); //$NON-NLS-1$
+                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 if (TownsProperties.DEBUG_MODE) {
                     smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, "Admin save, no mission", null, COMMAND_SAVE_NO_MISSIONDATA, null)); //$NON-NLS-1$
-                    smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 }
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.4"), null, COMMAND_SAVE, null)); //$NON-NLS-1$
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.0"), null, COMMAND_EXIT_TO_MAIN_MENU_SAVE, null)); //$NON-NLS-1$
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                SmartMenu smSure = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("CommandPanel.1"), smExit, null, null); //$NON-NLS-1$
-                smSure.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.3"), null, COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null)); //$NON-NLS-1$
-                smSure.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
+                smExit.addItem(createOptionsMenu(smExit));
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.7"), null, COMMAND_BURY, null)); //$NON-NLS-1$
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
+                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.0"), null, COMMAND_EXIT_TO_MAIN_MENU_SAVE, null)); //$NON-NLS-1$
+                SmartMenu smSure = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("CommandPanel.1"), smExit, null, null); //$NON-NLS-1$
+                smSure.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.3"), null, COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null, null, null, Color.ORANGE)); //$NON-NLS-1$
+                smSure.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 smSure.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.5"), null, COMMAND_BACK, null)); //$NON-NLS-1$
-
                 smExit.addItem(smSure);
-
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                smExit.addItem(createOptionsMenu(smExit));
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.2"), null, COMMAND_CLOSE_CONTEXT, null)); //$NON-NLS-1$
                 menuExit.setSmartMenu(smExit);
-                menuExit.setX(UtilsGL.getWidth() / 2 - menuExit.getWidth() / 2);
-                menuExit.setY(UtilsGL.getHeight() / 2 - menuExit.getHeight() / 2);
                 Game.setContextMenu(menuExit);
 
                 // Tutorial flow

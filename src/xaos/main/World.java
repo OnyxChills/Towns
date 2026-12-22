@@ -1606,7 +1606,9 @@ public final class World implements Externalizable {
 	public void nextTurn () {
 		// Cursores (si no está sacando el panel de typing)
 		if (UIPanel.typingPanel == null) {
-			if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_UP)) {
+			if (Game.isPauseMenuOpen ()) {
+				// The map stays where it is behind the menu
+			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_UP)) {
 				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_UP);
 			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_DOWN)) {
 				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_DOWN);
