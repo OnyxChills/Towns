@@ -42,6 +42,9 @@ import de.matthiasmann.twl.utils.PNGDecoder.Format;
 
 public final class UtilsGL {
 
+	/** Width and height of a sprite sheet with one pixel per game pixel */
+	private static final int SHEET_SIZE = 1024;
+
 	public static boolean ATI_begin = false;
 	public static boolean ATI_drawed = false;
 
@@ -847,7 +850,8 @@ public final class UtilsGL {
 		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
 		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
 		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+		// A sheet with extra detail is often drawn smaller than it is. Blend its pixels then, so that no lines go missing.
+		GL11.glTexParameteri (GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, image.getWidth () > SHEET_SIZE ? GL11.GL_LINEAR : GL11.GL_NEAREST);
 		GL11.glTexEnvi (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, textureMode);
 
 		GL11.glTexImage2D (GL11.GL_TEXTURE_2D, 0, image.getFormat (), image.getWidth (), image.getHeight (), 0, image.getFormat (), GL11.GL_UNSIGNED_BYTE, image.getImagePixels ());
@@ -1016,11 +1020,13 @@ public final class UtilsGL {
 
 		if (storedAlpha.length != width || storedAlpha[0].length != height) {
 			boolean[][] alphaStored = cachedTextureAlphas.get (sFilename);
+			// A sheet can hold more than one pixel per game pixel
+			int iDetail = Math.max (1, alphaStored.length / SHEET_SIZE);
 			int iXIndex = Tile.TERRAIN_ICON_WIDTH * tile.getTileSetX ();
 			int iYIndex = Tile.TERRAIN_ICON_HEIGHT * tile.getTileSetY ();
 			for (int x = 0; x < tile.getTileWidth (); x++) {
 				for (int y = 0; y < tile.getTileHeight (); y++) {
-					alphaArray[x][y] = alphaStored[iXIndex + x][iYIndex + y];
+					alphaArray[x][y] = alphaStored[(iXIndex + x) * iDetail][(iYIndex + y) * iDetail];
 				}
 			}
 
