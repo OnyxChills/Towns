@@ -26,7 +26,7 @@ final class ArtFolders {
     private ArtFolders() {
     }
 
-    static void create(Path gameFolder, Path userHome, Collection<Sprite> sprites) throws IOException {
+    static void create(Map<String, Path> detailedSheets, Path userHome, Collection<Sprite> sprites) throws IOException {
         Path custom = userHome.resolve(CustomArt.FOLDER);
         Files.createDirectories(custom);
         Path originals = userHome.resolve(ORIGINALS);
@@ -39,8 +39,8 @@ final class ArtFolders {
         Map<String, BufferedImage> sheets = new HashMap<String, BufferedImage>();
         for (Sprite sprite : sprites) {
             if (!sheets.containsKey(sprite.sheet)) {
-                Path file = gameFolder.resolve(Sprites.DETAILED_FOLDER).resolve(sprite.sheet);
-                sheets.put(sprite.sheet, Files.isRegularFile(file) ? ImageIO.read(file.toFile()) : null);
+                Path file = detailedSheets.get(sprite.sheet);
+                sheets.put(sprite.sheet, file != null ? ImageIO.read(file.toFile()) : null);
             }
             BufferedImage sheet = sheets.get(sprite.sheet);
             if (sheet == null) {

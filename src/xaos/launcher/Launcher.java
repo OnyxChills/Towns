@@ -13,6 +13,7 @@ import javax.swing.JOptionPane;
 import javax.swing.UIManager;
 
 import xaos.Towns;
+import xaos.utils.CustomArt;
 import xaos.utils.Sprites;
 import xaos.utils.Sprites.Sprite;
 
@@ -23,6 +24,7 @@ import xaos.utils.Sprites.Sprite;
 public final class Launcher {
 
     private static final String TITLE = "Towns";
+    private static final String SHARPER_ART = "sharper-art";
 
     private Launcher() {
     }
@@ -93,18 +95,26 @@ public final class Launcher {
      * that goes wrong here stops it.
      */
     private static void sharpenArt(Path gameFolder) {
-        useSystemLook();
         ProgressWindow window = null;
         try {
             List<Sprite> sprites = Sprites.load(gameFolder);
-            Upscaler upscaler = new Upscaler(gameFolder, GameAssets.artFolder(gameFolder), sprites);
-            if (!upscaler.missing().isEmpty()) {
-                window = new ProgressWindow(TITLE);
-                if (!upscaler.run(window)) {
-                    return;
+            Path userHome = Paths.get(System.getProperty(Towns.USER_HOME_PROPERTY));
+            // Outside the game folder, so that a new version of the game finds them too
+            Upscaler upscaler = new Upscaler(gameFolder, GameAssets.artFolder(gameFolder),
+                    userHome.resolve(SHARPER_ART), sprites);
+            boolean finished = true;
+            try {
+                if (!upscaler.missing().isEmpty()) {
+                    useSystemLook();
+                    window = new ProgressWindow(TITLE);
+                    finished = upscaler.run(window);
                 }
+            } finally {
+                CustomArt.setDetailedSheets(upscaler.finished());
             }
-            ArtFolders.create(gameFolder, Paths.get(System.getProperty(Towns.USER_HOME_PROPERTY)), sprites);
+            if (finished) {
+                ArtFolders.create(upscaler.finished(), userHome, sprites);
+            }
         } catch (Exception | LinkageError | OutOfMemoryError e) {
             e.printStackTrace();
         } finally {

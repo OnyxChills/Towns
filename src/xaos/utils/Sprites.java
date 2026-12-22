@@ -24,9 +24,6 @@ import org.w3c.dom.NodeList;
  */
 public final class Sprites {
 
-    /** Sheets with twice the detail, made from the original ones. */
-    public static final String DETAILED_FOLDER = "data/graphics-2x";
-
     public static final int SHEET_SIZE = 1024;
     private static final int COLUMN = 64;
     private static final int ROW = 32;
