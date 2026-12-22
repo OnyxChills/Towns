@@ -121,6 +121,9 @@ public final class World implements Externalizable {
 	public static final int TIME_MODIFIER_MONTH = 30 * TIME_MODIFIER_DAY;
 	public static final int TIME_MODIFIER_YEAR = 12 * TIME_MODIFIER_MONTH;
 
+	/** The points that bring a single level 1 enemy */
+	private static final int MIN_SIEGE_POINTS = 2;
+
 	public static Cell[][][] cells;
 	private static ArrayList<Integer> citizenIDs = new ArrayList<Integer> ();
 	private CitizenGroups citizenGroups = new CitizenGroups ();
@@ -1603,7 +1606,9 @@ public final class World implements Externalizable {
 	public void nextTurn () {
 		// Cursores (si no está sacando el panel de typing)
 		if (UIPanel.typingPanel == null) {
-			if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_UP)) {
+			if (Game.isPauseMenuOpen ()) {
+				// The map stays where it is behind the menu
+			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_UP)) {
 				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_UP);
 			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_DOWN)) {
 				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_DOWN);
@@ -2648,30 +2653,7 @@ public final class World implements Externalizable {
 			int iSiegePoints = calculateSiegePoints ();
 
 			// Miramos el tipo de siege, normal o pequeña
-			if (iSiegeRandom > 1) {
-				// Pequeña
-				iSiegePoints = (int) Math.sqrt (iSiegePoints);
-			}
-
-			if (iSiegePoints < 1) {
-				return;
-			}
-
-			// Siege !!
-			// Veamos cuantos bichos vienen de cada nivel
-			int iAux = iSiegePoints / 2;
-			int iCurrentLevel = 1;
-			int iNumEnemies;
-			while (iAux > iCurrentLevel) {
-				iNumEnemies = iAux / iCurrentLevel;
-				if (iNumEnemies > 0) {
-					alNumEnemies.add (Integer.valueOf (iNumEnemies));
-				}
-
-				iSiegePoints -= iAux;
-				iCurrentLevel++;
-				iAux = iSiegePoints / 2;
-			}
+			alNumEnemies = calculateSiegeEnemies (iSiegePoints, iSiegeRandom > 1);
 
 			if (alNumEnemies.size () == 0) {
 				return;
@@ -2768,50 +2750,21 @@ public final class World implements Externalizable {
 
 
 	/**
-	 * Copia de checkSiege, pero sin miramientos.... función admin, mete la siege sin lanzar dados para ver si toca
+	 * Copy of checkSiege for tests. It starts a siege without rolling dice to see if one is due
+	 *
+	 * @param siegeType Type of SiegeData
+	 * @param bSmall true for a small siege. Robberies are always small
+	 * @param iExtraDays Days to add to the age of the town, for a stronger siege
+	 * @return number of enemies that came
 	 */
-	public void spawnSiege () {
+	public int spawnSiege (byte siegeType, boolean bSmall, int iExtraDays) {
 		int iNumTownies = getNumCitizens () + getNumSoldiers ();
 		if (iNumTownies == 0) {
-			return;
+			return 0;
 		}
 
-		// 3 sieges cada 360 horas (esto sin contar la protección de soldados)
-		int iSiegeRandom = Utils.getRandomBetween (1, 3);
-
-		// Calculamos los puntos de siege
-		int iSiegePoints = calculateSiegePoints ();
-
-		// Miramos el tipo de siege, normal o pequeña
-		if (iSiegeRandom > 1) {
-			// Pequeña
-			iSiegePoints = (int) Math.sqrt (iSiegePoints);
-		}
-
-		if (iSiegePoints < 1) {
-			return;
-		}
-
-		// Siege !!
-		// Veamos cuantos bichos vienen de cada nivel
-		ArrayList<Integer> alNumEnemies = new ArrayList<Integer> ();
-		int iAux = iSiegePoints / 2;
-		int iCurrentLevel = 1;
-		int iNumEnemies;
-		while (iAux >= iCurrentLevel) {
-			iNumEnemies = iAux / iCurrentLevel;
-			if (iNumEnemies > 0) {
-				alNumEnemies.add (Integer.valueOf (iNumEnemies));
-			}
-
-			iSiegePoints -= iAux;
-			iCurrentLevel++;
-			iAux = iSiegePoints / 2;
-		}
-
-		if (alNumEnemies.size () == 0) {
-			return;
-		}
+		int iSiegePoints = Math.max (MIN_SIEGE_POINTS, calculateSiegePoints (iExtraDays));
+		ArrayList<Integer> alNumEnemies = calculateSiegeEnemies (iSiegePoints, bSmall);
 
 		// A spawnear enemigos toca
 		// Upgradeamos ASZID para evitar problemas con el admin water o lo que sea
@@ -2837,40 +2790,24 @@ public final class World implements Externalizable {
 		}
 
 		if (auxCoordinates == null || iASZID == -1) {
-			return;
+			return 0;
 		}
 
-		// Siege type & starting point
-		byte siegeType;
-		Point3DShort p3dSpawnPoint;
-		if (iSiegeRandom == 1 || iSiegeRandom == 2) {
-			siegeType = SiegeData.SIEGE_STANDARD;
-			// Pueden aparecer underground (20% y algunos niveles más descubiertos
-			int iLevelMinToSpawnUnder = (MAP_NUM_LEVELS_OUTSIDE + 5);
-			if (numFloorsDiscovered > (iLevelMinToSpawnUnder - 1) && Utils.getRandomBetween (1, 10) <= 2) {
-				p3dSpawnPoint = getRandomUndergroundPoint (iASZID, iLevelMinToSpawnUnder, numFloorsDiscovered, true);
-			} else {
-				p3dSpawnPoint = getRandomBorderPoint (iASZID);
-			}
-		} else {
-			siegeType = SiegeData.SIEGE_ROBBERY;
-			p3dSpawnPoint = getRandomBorderPoint (iASZID);
-		}
-
+		// Starting point
+		Point3DShort p3dSpawnPoint = getRandomBorderPoint (iASZID);
 		if (p3dSpawnPoint == null) {
-			return;
+			return 0;
 		}
 
-		int iWaitTurns = alNumEnemies.size () * TIME_MODIFIER_HOUR;
-		iWaitTurns = TIME_MODIFIER_HOUR;
-		boolean bSiegeOK = false;
+		int iWaitTurns = TIME_MODIFIER_HOUR;
+		int iNumEnemies = 0;
 		for (int i = 0; i < alNumEnemies.size (); i++) {
 			if (addSiegeEnemies (p3dSpawnPoint, alNumEnemies.get (i).intValue (), (i + 1), siegeType, iWaitTurns)) {
-				bSiegeOK = true;
+				iNumEnemies += alNumEnemies.get (i).intValue ();
 			}
 		}
 
-		if (bSiegeOK) {
+		if (iNumEnemies > 0) {
 			String sSiegeMessage = Messages.getString ("World.3"); //$NON-NLS-1$
 			if (Game.isSiegePause ()) {
 				sSiegeMessage = sSiegeMessage + " " + Messages.getString ("World.22"); //$NON-NLS-1$ //$NON-NLS-2$
@@ -2880,10 +2817,47 @@ public final class World implements Externalizable {
 				Game.pause (true);
 			}
 		}
+
+		return iNumEnemies;
+	}
+
+
+	/**
+	 * Spreads the points of a siege over the enemy levels: half of them on level 1, half of the rest on level 2, and so on. An enemy costs its level.
+	 *
+	 * @param iSiegePoints
+	 * @param bSmall Small and robbery sieges are much weaker, but never empty when a normal one would bring enemies
+	 * @return number of enemies of each level, starting at level 1. Empty if there are not enough points
+	 */
+	static ArrayList<Integer> calculateSiegeEnemies (int iSiegePoints, boolean bSmall) {
+		int iPoints = iSiegePoints;
+		if (bSmall) {
+			iPoints = Math.max ((int) Math.sqrt (iSiegePoints), Math.min (iSiegePoints, MIN_SIEGE_POINTS));
+		}
+
+		ArrayList<Integer> alNumEnemies = new ArrayList<Integer> ();
+		int iLevel = 1;
+		int iLevelPoints = iPoints / 2;
+		while (iLevelPoints >= iLevel) {
+			alNumEnemies.add (Integer.valueOf (iLevelPoints / iLevel));
+			iPoints -= iLevelPoints;
+			iLevel++;
+			iLevelPoints = iPoints / 2;
+		}
+
+		return alNumEnemies;
 	}
 
 
 	public int calculateSiegePoints () {
+		return calculateSiegePoints (0);
+	}
+
+
+	/**
+	 * @param iExtraDays Days to add to the age of the town
+	 */
+	private int calculateSiegePoints (int iExtraDays) {
 		// Número de townies
 		int iSiegePoints = getNumCitizens () + getNumSoldiers ();
 		// Héroes level
@@ -2898,7 +2872,7 @@ public final class World implements Externalizable {
 			}
 		}
 		// Días
-		iSiegePoints += getDate ().getDay ();
+		iSiegePoints += getDate ().getDay () + iExtraDays;
 		iSiegePoints += (getDate ().getMonth () - 1) * Date.DAYS_PER_MONTH;
 		iSiegePoints += (getDate ().getYear () - 1) * (Date.DAYS_PER_MONTH * Date.MONTHS_PER_YEAR);
 		// Town value (de momento doble sqrt)

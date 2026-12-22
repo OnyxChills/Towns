@@ -144,6 +144,8 @@ public final class Game {
 	private static String fileSeparator;
 
 	private static boolean bPaused;
+	/** The pause menu paused the game, so closing the menu resumes it */
+	private static boolean bPausedByMenu;
 
 	public static int iError;
 
@@ -928,6 +930,10 @@ public final class Game {
 
 		if (getCurrentContextMenu () != null) {
 			setCurrentState (STATE_SHOWING_CONTEXT_MENU);
+			if (isPauseMenuOpen () && !bPaused) {
+				bPaused = true;
+				bPausedByMenu = true;
+			}
 		}
 	}
 
@@ -980,6 +986,17 @@ public final class Game {
 	public static void deleteCurrentContextMenu () {
 		setCurrentState (STATE_NO_STATE);
 		currentContextMenu = null;
+		if (bPausedByMenu) {
+			setPaused (false);
+		}
+	}
+
+
+	/**
+	 * @return true while the menu of the Escape key is open
+	 */
+	public static boolean isPauseMenuOpen () {
+		return getCurrentState () == STATE_SHOWING_CONTEXT_MENU && currentContextMenu != null && currentContextMenu.isPauseMenu ();
 	}
 
 
@@ -1045,8 +1062,17 @@ public final class Game {
 	}
 
 
+	/**
+	 * @return true if the game is only paused because the pause menu is open
+	 */
+	public static boolean isPausedByMenu () {
+		return bPausedByMenu;
+	}
+
+
 	public static void setPaused (boolean paused) {
 		bPaused = paused;
+		bPausedByMenu = false;
 	}
 
 
@@ -1105,7 +1131,9 @@ public final class Game {
 						}
 					}
 				} else if (mouseButton == 1) {
-					if (UIPanel.typingPanel != null) {
+					if (isPauseMenuOpen ()) {
+						deleteCurrentContextMenu ();
+					} else if (UIPanel.typingPanel != null) {
 						if (getPanelUI ().isMouseOnAPanel (mouseX, mouseY) != UIPanel.MOUSE_NONE) {
 							getPanelUI ().mousePressed (mouseX, mouseY, mouseButton);
 						}
@@ -1136,6 +1164,9 @@ public final class Game {
 			}
 
 			// Wheel
+			if (isPauseMenuOpen ()) {
+				continue;
+			}
 			if (Mouse.getEventDWheel () > 0) {
 				if (getPanelMainMenu ().isActive ()) {
 					continue;
@@ -1158,7 +1189,7 @@ public final class Game {
 		}
 
 		// Bordes (scroll de mouse)
-		if (isMouseScrollON () && Mouse.isInsideWindow ()) {
+		if (isMouseScrollON () && Mouse.isInsideWindow () && !isPauseMenuOpen ()) {
 			if (!getPanelMainMenu ().isActive ()) {
 				final int BORDE = UIPanel.PIXELS_TO_BORDER; // Si se acerca X pixels al borde moveremos la cámara
 				if (mouseX < BORDE) {
@@ -1239,8 +1270,7 @@ public final class Game {
 						// Back al contextMenu
 						if (currentContextMenu.getSmartMenu ().getParent () == null) {
 							// No hay back posible, lo borramos
-							currentContextMenu = null;
-							setCurrentState (STATE_NO_STATE);
+							deleteCurrentContextMenu ();
 						} else {
 							// Back
 							currentContextMenu.setSmartMenu (currentContextMenu.getSmartMenu ().getParent ());
@@ -1250,6 +1280,10 @@ public final class Game {
 					} else {
 						// Función
 						int iFN = UtilsKeyboard.getFN (iKEY);
+
+						if (isPauseMenuOpen () && iFN != UtilsKeyboard.FN_TOGGLE_FULLSCREEN && iFN != UtilsKeyboard.FN_SCREENSHOT) {
+							continue;
+						}
 
 						if (iFN == UtilsKeyboard.FN_SHOW_MISSION) {
 							if (getCurrentMissionData () == null) {

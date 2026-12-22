@@ -575,6 +575,23 @@ public final class UtilsGL {
 	}
 
 
+	/**
+	 * Fills a rectangle with one color, without any texture
+	 */
+	public static void fillRect (int x0, int y0, int x1, int y1, ColorGL color, float opacity) {
+		GL11.glDisable (GL11.GL_TEXTURE_2D);
+		GL11.glColor4f (color.r, color.g, color.b, opacity);
+		GL11.glBegin (GL11.GL_QUADS);
+		GL11.glVertex2f (snap (x0), snap (y0));
+		GL11.glVertex2f (snap (x0), snap (y1));
+		GL11.glVertex2f (snap (x1), snap (y1));
+		GL11.glVertex2f (snap (x1), snap (y0));
+		GL11.glEnd ();
+		GL11.glEnable (GL11.GL_TEXTURE_2D);
+		GL11.glColor4f (1, 1, 1, 1);
+	}
+
+
 	public static void drawTooltip (String tooltip, int tooltipX, int tooltipY, int renderWidth, int renderHeight) {
 		if (tooltip != null) {
 			int tooltipWidth = UtilFont.getWidth (tooltip);

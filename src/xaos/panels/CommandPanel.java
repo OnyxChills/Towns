@@ -15,6 +15,7 @@ import xaos.actions.ActionManagerItem;
 import xaos.campaign.TutorialTrigger;
 import xaos.data.CitizenGroupData;
 import xaos.data.CitizenGroups;
+import xaos.data.SiegeData;
 import xaos.data.Type;
 import xaos.data.Types;
 import xaos.events.EventManager;
@@ -37,6 +38,7 @@ import xaos.tiles.entities.living.LivingEntityManager;
 import xaos.tiles.entities.living.LivingEntityManagerItem;
 import xaos.tiles.entities.living.heroes.Hero;
 import xaos.utils.ColorGL;
+import xaos.utils.Date;
 import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3D;
@@ -214,6 +216,7 @@ public final class CommandPanel {
     public static final String COMMAND_TEST5 = "TEST5"; //$NON-NLS-1$
     public static final String COMMAND_TEST6 = "TEST6"; //$NON-NLS-1$
     public static final String COMMAND_TEST7 = "TEST7"; //$NON-NLS-1$
+    public static final String COMMAND_TEST_RAID = "TEST_RAID"; //$NON-NLS-1$
 
     // Admin commands
     public static final String COMMAND_ADD_ITEM = "ADD_ITEM"; //$NON-NLS-1$
@@ -241,6 +244,31 @@ public final class CommandPanel {
     private static void loadMenu(String sCampaignID, String sMissionID) {
         currentMenu = new SmartMenu();
         SmartMenu.readXMLMenu(currentMenu, "menu.xml", sCampaignID, sMissionID); //$NON-NLS-1$
+    }
+
+    /**
+     * Raids to start by hand, only for tests. The second parameter of the
+     * command is empty for small raids, or the days to add to the town's age
+     */
+    private static SmartMenu createRaidMenu(SmartMenu mainMenu) {
+        SmartMenu menuRaid = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("CommandPanel.12"), mainMenu, null, null); //$NON-NLS-1$
+        String sStandard = Byte.toString(SiegeData.SIEGE_STANDARD);
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.13"), null, COMMAND_TEST_RAID, sStandard)); //$NON-NLS-1$
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.15"), null, COMMAND_TEST_RAID, Byte.toString(SiegeData.SIEGE_ROBBERY))); //$NON-NLS-1$
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.16"), null, COMMAND_TEST_RAID, sStandard, "0")); //$NON-NLS-1$ //$NON-NLS-2$
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.17"), null, COMMAND_TEST_RAID, sStandard, Integer.toString(Date.DAYS_PER_MONTH * Date.MONTHS_PER_YEAR))); //$NON-NLS-1$
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.5"), null, COMMAND_BACK, null)); //$NON-NLS-1$
+        return menuRaid;
+    }
+
+    private static void startTestRaid(byte siegeType, boolean bSmall, int iExtraDays) {
+        int iNumEnemies = Game.getWorld().spawnSiege(siegeType, bSmall, iExtraDays);
+        if (iNumEnemies > 0) {
+            MessagesPanel.addMessage(MessagesPanel.TYPE_SYSTEM, Messages.getString("CommandPanel.18") + iNumEnemies); //$NON-NLS-1$
+        } else {
+            MessagesPanel.addMessage(MessagesPanel.TYPE_SYSTEM, Messages.getString("CommandPanel.19")); //$NON-NLS-1$
+        }
     }
 
     private static SmartMenu createOptionsMenu(SmartMenu mainMenu) {
@@ -343,11 +371,8 @@ public final class CommandPanel {
         menuOptionsPerformance.addItem(menuAux);
 
         menuOptions.addItem(menuOptionsGraphics);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsAudio);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsGame);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsPerformance);
         menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuAux = new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("MainMenuPanel.7"), null, CommandPanel.COMMAND_BACK, null, null, null); //$NON-NLS-1$
@@ -989,35 +1014,34 @@ public final class CommandPanel {
                     Game.deleteCurrentTask();
                 }
                 ContextMenu menuExit = new ContextMenu();
+                menuExit.setPauseMenu(true);
                 SmartMenu smExit = new SmartMenu();
+                smExit.setName(Messages.getString("CommandPanel.11")); //$NON-NLS-1$
+                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.10"), null, COMMAND_CLOSE_CONTEXT, null)); //$NON-NLS-1$
+                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 if (TownsProperties.DEBUG_MODE) {
                     smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, "Admin save, no mission", null, COMMAND_SAVE_NO_MISSIONDATA, null)); //$NON-NLS-1$
-                    smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 }
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.4"), null, COMMAND_SAVE, null)); //$NON-NLS-1$
+                smExit.addItem(createOptionsMenu(smExit));
+                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.7"), null, COMMAND_BURY, null)); //$NON-NLS-1$
+                if (TownsProperties.RAID_TEST) {
+                    smExit.addItem(createRaidMenu(smExit));
+                }
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.0"), null, COMMAND_EXIT_TO_MAIN_MENU_SAVE, null)); //$NON-NLS-1$
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 SmartMenu smSure = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("CommandPanel.1"), smExit, null, null); //$NON-NLS-1$
-                smSure.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.3"), null, COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null)); //$NON-NLS-1$
+                smSure.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.3"), null, COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null, null, null, Color.ORANGE)); //$NON-NLS-1$
                 smSure.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.7"), null, COMMAND_BURY, null)); //$NON-NLS-1$
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 smSure.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.5"), null, COMMAND_BACK, null)); //$NON-NLS-1$
-
                 smExit.addItem(smSure);
-
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                smExit.addItem(createOptionsMenu(smExit));
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
-                smExit.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.2"), null, COMMAND_CLOSE_CONTEXT, null)); //$NON-NLS-1$
                 menuExit.setSmartMenu(smExit);
-                menuExit.setX(UtilsGL.getWidth() / 2 - menuExit.getWidth() / 2);
-                menuExit.setY(UtilsGL.getHeight() / 2 - menuExit.getHeight() / 2);
                 Game.setContextMenu(menuExit);
 
                 // Tutorial flow
                 Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_SETTINGS, null);
+            } else if (sCommand.equals(COMMAND_TEST_RAID)) {
+                startTestRaid(Byte.parseByte(sParameter), sParameter2 == null, sParameter2 == null ? 0 : Integer.parseInt(sParameter2));
             } else if (sCommand.equals(COMMAND_EXIT_TO_MAIN_MENU_SAVE)) {
                 executeCommand(COMMAND_SAVE, null, null, null, null, 0);
                 executeCommand(COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null, null, null, null, 0);
@@ -1212,7 +1236,7 @@ public final class CommandPanel {
                         MessagesPanel.addMessage (MessagesPanel.TYPE_SYSTEM, TownsProperties.GAME_NAME + " " + TownsProperties.GAME_VERSION_FULL); //$NON-NLS-1$
                     } else if (sCommand.equals(COMMAND_TEST3)) {
                         // Siege!!
-                        Game.getWorld().spawnSiege();
+                        startTestRaid(SiegeData.SIEGE_STANDARD, false, 0);
                     } else if (sCommand.equals(COMMAND_TEST4)) {
                         // Sleep time
                         for (int i = 0; i < World.getCitizenIDs().size(); i++) {

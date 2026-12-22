@@ -1199,7 +1199,7 @@ public final class Utils {
             Game.iError = 12017;
 
             // Pausa
-            oos.writeBoolean(Game.isPaused());
+            oos.writeBoolean(Game.isPaused() && !Game.isPausedByMenu());
 
             // Mission data
            	oos.writeObject (Game.getCurrentMissionData ());

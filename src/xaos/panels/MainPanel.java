@@ -2494,6 +2494,7 @@ public final class MainPanel {
 		}
 
 		if (sm.getItems ().size () > 0) {
+			sm.addItem (new SmartMenu (SmartMenu.TYPE_TEXT, null, null, null, null));
 			sm.addItem (new SmartMenu (SmartMenu.TYPE_ITEM, Messages.getString ("MainPanel.57"), null, CommandPanel.COMMAND_CLOSE_CONTEXT, null)); //$NON-NLS-1$
 
 			ContextMenu cm = new ContextMenu ();

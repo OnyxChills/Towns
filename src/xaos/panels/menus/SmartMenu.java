@@ -927,9 +927,17 @@ public class SmartMenu implements Externalizable {
      */
     public SmartMenu mousePressed(int x, int y) {
         // Miramos donde ha clicado
-        int iMenuIndex = y / UtilFont.MAX_HEIGHT; // Posición donde ha clicado
+        if (y < 0) {
+            return this;
+        }
+        return itemPressed(y / UtilFont.MAX_HEIGHT);
+    }
 
-        if (iMenuIndex >= getItems().size() || y < 0) {
+    /**
+     * Does what mousePressed does, for the item at a position in the list
+     */
+    public SmartMenu itemPressed(int iMenuIndex) {
+        if (iMenuIndex < 0 || iMenuIndex >= getItems().size()) {
             return this;
         }
 
@@ -978,7 +986,8 @@ public class SmartMenu implements Externalizable {
         for (int i = 0; i < parts; i++) {
             SmartMenu sm;
             if (i > 0) {
-                sm = new SmartMenu(TYPE_MENU, "(" + i + " / " + parts + ") ---->", menu.getParent(), null, null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                String sName = menu.isTrasparency() ? "(" + i + " / " + parts + ") ---->" : (i + 1) + " / " + parts; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                sm = new SmartMenu(TYPE_MENU, sName, menu.getParent(), null, null); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
             } else {
                 sm = new SmartMenu(menu.getType(), menu.getName(), menu.getParent(), menu.getCommand(), menu.getParameter(), menu.getParameter2(), menu.getDirectCoordinates(), menu.getColor().toColor());
             }
