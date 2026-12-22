@@ -3,7 +3,6 @@ package xaos.panels;
 import java.awt.Point;
 import java.util.ArrayList;
 
-import org.lwjgl.input.Keyboard;
 
 import xaos.caravans.CaravanManager;
 import xaos.caravans.CaravanManagerItem;
@@ -12,6 +11,7 @@ import xaos.data.CaravanData;
 import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Input;
 import xaos.tiles.Tile;
 import xaos.tiles.entities.items.Container;
 import xaos.tiles.entities.items.Item;
@@ -886,8 +886,8 @@ public class TradePanel {
         SmartMenu menuItem = getMenuCaravan().getItems().get(iIndex);
         Point3D p3dFlags = menuItem.getDirectCoordinates();
         if (p3dFlags.y > 0) {
-            boolean bControl = p3dFlags.y > 99 && (Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL));
-            boolean bShift = p3dFlags.y > 9 && (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT));
+            boolean bControl = p3dFlags.y > 99 && Input.isControlDown();
+            boolean bShift = p3dFlags.y > 9 && Input.isShiftDown();
 
             if (bControl) {
                 p3dFlags.y = p3dFlags.y - 100;
@@ -958,8 +958,8 @@ public class TradePanel {
         SmartMenu menuBuy = caravanData.getMenuCaravanToBuy().getItems().get(iIndex);
         Point3D p3dFlags = menuBuy.getDirectCoordinates();
         if (p3dFlags.y > 0) {
-            boolean bControl = p3dFlags.y > 99 && (Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL));
-            boolean bShift = p3dFlags.y > 9 && (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT));
+            boolean bControl = p3dFlags.y > 99 && Input.isControlDown();
+            boolean bShift = p3dFlags.y > 9 && Input.isShiftDown();
 
             if (bControl) {
                 p3dFlags.y = p3dFlags.y - 100;
@@ -1031,8 +1031,8 @@ public class TradePanel {
         SmartMenu menuItem = getMenuTown().getItems().get(iIndex);
         Point3D p3dFlags = menuItem.getDirectCoordinates();
         if (p3dFlags.y > 0) {
-            boolean bControl = p3dFlags.y > 99 && (Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL));
-            boolean bShift = p3dFlags.y > 9 && (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT));
+            boolean bControl = p3dFlags.y > 99 && Input.isControlDown();
+            boolean bShift = p3dFlags.y > 9 && Input.isShiftDown();
 
             if (bControl) {
                 p3dFlags.y = p3dFlags.y - 100;
@@ -1105,8 +1105,8 @@ public class TradePanel {
         SmartMenu menuSell = caravanData.getMenuTownToSell().getItems().get(iIndex);
         Point3D p3dFlags = menuSell.getDirectCoordinates();
         if (p3dFlags.y > 0) {
-            boolean bControl = p3dFlags.y > 99 && (Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL));
-            boolean bShift = p3dFlags.y > 9 && (Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT));
+            boolean bControl = p3dFlags.y > 99 && Input.isControlDown();
+            boolean bShift = p3dFlags.y > 9 && Input.isShiftDown();
 
             if (bControl) {
                 p3dFlags.y = p3dFlags.y - 100;

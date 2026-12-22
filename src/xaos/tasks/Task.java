@@ -7,7 +7,6 @@ import java.io.ObjectOutput;
 import java.util.ArrayList;
 import java.util.StringTokenizer;
 
-import org.lwjgl.input.Keyboard;
 
 import xaos.actions.Action;
 import xaos.actions.ActionManager;
@@ -22,6 +21,7 @@ import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.MainPanel;
 import xaos.panels.MessagesPanel;
+import xaos.platform.Input;
 import xaos.stockpiles.Stockpile;
 import xaos.tiles.Cell;
 import xaos.tiles.Tile;
@@ -440,7 +440,7 @@ public final class Task implements Externalizable {
             } else {
                 Game.taskCreated();
             }
-            bCheckShift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+            bCheckShift = Input.isShiftDown();
         } else if (state == STATE_CREATING_SINGLEPOINT) {
 //			if (MainPanel.tDMouseON) {
             //int iZ3D = MainPanel.getMaxZ3DMouse (point.x, point.y, point.z);
@@ -461,7 +461,7 @@ public final class Task implements Externalizable {
             } else {
                 Game.taskCreated();
             }
-            bCheckShift = Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+            bCheckShift = Input.isShiftDown();
         }
 
         // Miramos si hay que crear otra tarea igual

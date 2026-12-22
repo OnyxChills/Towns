@@ -2,9 +2,10 @@ package xaos.utils;
 
 import java.util.StringTokenizer;
 
-import org.lwjgl.input.Keyboard;
 
 import xaos.Towns;
+import xaos.platform.Input;
+import xaos.platform.Keys;
 
 public final class UtilsKeyboard {
 
@@ -144,22 +145,22 @@ public final class UtilsKeyboard {
                 sShortcuts = sShortcuts.toUpperCase();
                 StringTokenizer tokenizer = new StringTokenizer(sShortcuts.trim(), ","); //$NON-NLS-1$
                 String key = tokenizer.nextToken().trim();
-                if (key.equals(Keyboard.getKeyName(Keyboard.KEY_ESCAPE))) {
-                    shortcuts[i][0] = Keyboard.KEY_NONE;
+                if (key.equals(Keys.getName(Keys.ESCAPE))) {
+                    shortcuts[i][0] = Keys.NONE;
                 } else {
-                    shortcuts[i][0] = Keyboard.getKeyIndex(key);
+                    shortcuts[i][0] = Keys.getKey(key);
                 }
                 if (tokenizer.hasMoreTokens()) {
                     key = tokenizer.nextToken().trim();
-                    if (key.equals(Keyboard.getKeyName(Keyboard.KEY_ESCAPE))) {
-                        shortcuts[i][1] = Keyboard.KEY_NONE;
+                    if (key.equals(Keys.getName(Keys.ESCAPE))) {
+                        shortcuts[i][1] = Keys.NONE;
                     } else {
-                        shortcuts[i][1] = Keyboard.getKeyIndex(key);
+                        shortcuts[i][1] = Keys.getKey(key);
                     }
                 }
             } else {
-                shortcuts[i][0] = Keyboard.KEY_NONE;
-                shortcuts[i][1] = Keyboard.KEY_NONE;
+                shortcuts[i][0] = Keys.NONE;
+                shortcuts[i][1] = Keys.NONE;
             }
         }
     }
@@ -169,12 +170,12 @@ public final class UtilsKeyboard {
         for (int i = 0; i < FNSTRINGS.length; i++) {
             String value = "";
 
-            if (shortcuts[i][0] != Keyboard.KEY_NONE) {
-                value = Keyboard.getKeyName(shortcuts[i][0]);
+            if (shortcuts[i][0] != Keys.NONE) {
+                value = Keys.getName(shortcuts[i][0]);
 
-                if (shortcuts[i][1] != Keyboard.KEY_NONE) {
+                if (shortcuts[i][1] != Keys.NONE) {
                     value += ", "; //$NON-NLS-1$
-                    value += Keyboard.getKeyName(shortcuts[i][1]);
+                    value += Keys.getName(shortcuts[i][1]);
                 }
             }
             pw.setProperty(FNSTRINGS[i], value);
@@ -182,7 +183,7 @@ public final class UtilsKeyboard {
     }
 
     public static String getTooltip(int iFN) {
-        if (shortcuts[iFN][0] == Keyboard.KEY_NONE) {
+        if (shortcuts[iFN][0] == Keys.NONE) {
             return EMPTY_STRING;
         }
 
@@ -195,7 +196,7 @@ public final class UtilsKeyboard {
     public static String getKeyNames(int iFN) {
         StringBuilder names = new StringBuilder();
         for (int key : shortcuts[iFN]) {
-            if (key != Keyboard.KEY_NONE) {
+            if (key != Keys.NONE) {
                 names.append(names.length() > 0 ? ", " : EMPTY_STRING).append(getKeyName(key)); //$NON-NLS-1$
             }
         }
@@ -204,12 +205,12 @@ public final class UtilsKeyboard {
 
     private static String getKeyName(int key) {
         switch (key) {
-            case Keyboard.KEY_PRIOR:
+            case Keys.PRIOR:
                 return "PAGE UP"; //$NON-NLS-1$
-            case Keyboard.KEY_NEXT:
+            case Keys.NEXT:
                 return "PAGE DOWN"; //$NON-NLS-1$
             default:
-                return Keyboard.getKeyName(key);
+                return Keys.getName(key);
         }
     }
 
@@ -218,7 +219,7 @@ public final class UtilsKeyboard {
             return shortcuts[fn][iIndex];
         }
 
-        return Keyboard.KEY_NONE;
+        return Keys.NONE;
     }
 
     public static String getFNString(int fn) {
@@ -262,7 +263,7 @@ public final class UtilsKeyboard {
      */
     public static void redefineKey(int iIndex, int iFN, int iKey) {
         if (iIndex == 1 && iKey == shortcuts[iFN][0]) {
-            shortcuts[iFN][1] = Keyboard.KEY_NONE;
+            shortcuts[iFN][1] = Keys.NONE;
         } else {
             shortcuts[iFN][iIndex] = iKey;
             checkDuplicates(iIndex, iFN, iKey);
@@ -279,14 +280,14 @@ public final class UtilsKeyboard {
      * @param iKey Key to check
      */
     public static void checkDuplicates(int iIndex, int iFN, int iKey) {
-        if (iKey != Keyboard.KEY_NONE) {
+        if (iKey != Keys.NONE) {
             for (int i = 0; i < shortcuts.length; i++) {
                 for (int j = 0; j <= 1; j++) {
                     if (shortcuts[i][j] == iKey) {
                         // Duplicado?
                         if (iIndex != j || iFN != i) {
                             // Bingo, la borramos
-                            shortcuts[i][j] = Keyboard.KEY_NONE;
+                            shortcuts[i][j] = Keys.NONE;
                         }
                     }
                 }
@@ -301,11 +302,11 @@ public final class UtilsKeyboard {
      * pasadas
      */
     public static boolean isFNKeyDown(int fn) {
-        if (shortcuts[fn][0] != Keyboard.KEY_NONE && Keyboard.isKeyDown(shortcuts[fn][0])) {
+        if (shortcuts[fn][0] != Keys.NONE && Input.isKeyDown(shortcuts[fn][0])) {
             return true;
         }
 
-        if (shortcuts[fn][1] != Keyboard.KEY_NONE && Keyboard.isKeyDown(shortcuts[fn][1])) {
+        if (shortcuts[fn][1] != Keys.NONE && Input.isKeyDown(shortcuts[fn][1])) {
             return true;
         }
 

@@ -9,9 +9,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.StringTokenizer;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL11;
 
 import xaos.TownsProperties;
 import xaos.campaign.TutorialTrigger;
@@ -42,6 +39,7 @@ import xaos.panels.MessagesPanel;
 import xaos.panels.MiniMapPanel;
 import xaos.panels.UIPanel;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Keys;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tasks.TaskManager;
@@ -1612,15 +1610,15 @@ public final class World implements Externalizable {
 			if (Game.isPauseMenuOpen ()) {
 				// The map stays where it is behind the menu
 			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_UP)) {
-				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_UP);
+				keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
 			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_DOWN)) {
-				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_DOWN);
+				keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
 			}
 
 			if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_LEFT)) {
-				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_LEFT);
+				keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
 			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_RIGHT)) {
-				keyPressed (Keyboard.KEY_NONE, UtilsKeyboard.FN_RIGHT);
+				keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
 			}
 		}
 
@@ -1670,13 +1668,10 @@ public final class World implements Externalizable {
 					// Text on top
 					// Para que no parezca que el juego se lagea
 					Game.render ();
-					GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-					GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-					UtilsGL.glBegin (GL11.GL_QUADS);
+					UtilsGL.begin (Game.TEXTURE_FONT_ID);
 					UtilsGL.drawStringWithBorder (sText, MainPanel.renderWidth / 2 - UtilFont.getWidth (sText) / 2, MainPanel.renderHeight / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.YELLOW, ColorGL.BLACK);
-					UtilsGL.glEnd ();
-					Display.update ();
-					Display.sync (Game.FPS_MAINMENU); // Para "capear" a 30 fps
+					UtilsGL.end ();
+					UtilsGL.showFrame (Game.FPS_MAINMENU);
 
 					CommandPanel.executeCommand (CommandPanel.COMMAND_SAVE, null, null, null, null, 0);
 					currentAutosaveDays = 0;
@@ -3226,7 +3221,7 @@ public final class World implements Externalizable {
 	// }
 	// }
 	public void keyPressed (int tecla, int fn) {
-		// if (tecla == Keyboard.KEY_W || tecla == Keyboard.KEY_S || tecla == Keyboard.KEY_A || tecla == Keyboard.KEY_D || tecla == Keyboard.KEY_UP || tecla == Keyboard.KEY_DOWN || tecla == Keyboard.KEY_LEFT || tecla == Keyboard.KEY_RIGHT) {
+		// if (tecla == Keys.W || tecla == Keys.S || tecla == Keys.A || tecla == Keys.D || tecla == Keys.UP || tecla == Keys.DOWN || tecla == Keys.LEFT || tecla == Keys.RIGHT) {
 		if (fn == UtilsKeyboard.FN_UP || fn == UtilsKeyboard.FN_DOWN || fn == UtilsKeyboard.FN_LEFT || fn == UtilsKeyboard.FN_RIGHT) {
 			// Cursores
 			int y = getView ().y;
@@ -3265,7 +3260,7 @@ public final class World implements Externalizable {
 
 			// Tutorial flow
 			Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_PAUSE, null);
-		} else if (tecla == Keyboard.KEY_ESCAPE) { // Cancelar tarea
+		} else if (tecla == Keys.ESCAPE) { // Cancelar tarea
 			if (Game.getCurrentState () == Game.STATE_CREATING_TASK) {
 				Game.deleteCurrentTask ();
 			} else if (Game.getCurrentState () == Game.STATE_SHOWING_CONTEXT_MENU) {

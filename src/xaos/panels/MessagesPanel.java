@@ -5,7 +5,6 @@ import java.io.ObjectInput;
 import java.io.ObjectOutput;
 import java.util.ArrayList;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.TownsProperties;
 import xaos.main.Game;
@@ -185,9 +184,7 @@ public final class MessagesPanel {
     public static void render(int mouseX, int mouseY, int iMessagesType, int x, int y) {
         blink[iMessagesType] = false;
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(Game.TEXTURE_FONT_ID);
         // Pintamos los mensajes y también miramos si el ratón está allí para highlightearlos
         MessagesPanelData[] messagesDataRender = messagesDataFull.get(iMessagesType * 2 + 1);
         int xM = x;
@@ -207,7 +204,7 @@ public final class MessagesPanel {
                 }
             }
         }
-        UtilsGL.glEnd();
+        UtilsGL.end();
     }
 
     public static MessagesPanelData[] getMessagesData(int messageType) {

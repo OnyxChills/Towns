@@ -3,7 +3,6 @@ package xaos.panels;
 import java.awt.Point;
 import java.util.ArrayList;
 
-import org.lwjgl.opengl.GL11;
 import xaos.TownsProperties;
 
 import xaos.campaign.TutorialFlow;
@@ -22,6 +21,7 @@ import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Renderer;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tiles.Cell;
@@ -261,12 +261,9 @@ public final class MainPanel {
 		boolean bMouseInMainArea = Game.getPanelUI ().isMouseOnAPanel (pointMouse.x, pointMouse.y) == UIPanel.MOUSE_NONE;
 
 		float zoom = zoomPercent / 100f;
-		GL11.glPushMatrix ();
-		GL11.glScalef (zoom, zoom, 1);
+		Renderer.pushZoom (zoom);
 		UtilsGL.setZoom (zoom);
-
-		GL11.glEnable (GL11.GL_DEPTH_TEST);
-		GL11.glDepthFunc (GL11.GL_LEQUAL);
+		Renderer.setDepthTest (true);
 
 		if (UIPanel.blinkTurns >= UIPanel.MAX_BLINK_TURNS / 2) {
 			bCheckBlinkPiles = TutorialFlow.isBlinkPiles ();
@@ -288,8 +285,8 @@ public final class MainPanel {
 			iTextureID = renderAllEntities (zView, cellXMin, cellXMax, cellYMin, cellYMax, iBaseXGeneral, iBaseYGeneral, null, 0, iTextureID);
 			renderTask (zView, iBaseXGeneral, iBaseYGeneral + Tile.TERRAIN_ICON_HEIGHT, null, iTextureID, cellXMin, cellYMin);
 		}
-		GL11.glDisable (GL11.GL_DEPTH_TEST);
-		GL11.glPopMatrix ();
+		Renderer.setDepthTest (false);
+		Renderer.popZoom ();
 		UtilsGL.setZoom (1);
 
 		// Animation de los special tiles
@@ -411,7 +408,7 @@ public final class MainPanel {
 			}
 		}
 
-		GL11.glColor3f (1, 1, 1);
+		UtilsGL.setColor (1, 1, 1);
 
 		return currentTextureID;
 	}
@@ -505,7 +502,7 @@ public final class MainPanel {
 						tile = World.getTileMouseCursorBAD (true);
 						currentTextureID = UtilsGL.setTexture (tile, currentTextureID);
 //						UtilsGL.setColorGreen ();
-						GL11.glColor3f (1f, 1f, 1f);
+						UtilsGL.setColor (1, 1, 1);
 						UtilsGL.drawTextureZ (iXGeneral, iYGeneral, iXGeneral + tile.getTileWidth (), iYGeneral + tile.getTileHeight (), tile.getTileSetTexX0 (), tile.getTileSetTexY0 (), tile.getTileSetTexX1 (), tile.getTileSetTexY1 (), iDepth);
 //						UtilsGL.unsetColor ();
 					}
@@ -578,7 +575,7 @@ public final class MainPanel {
 
 
 	public static int setColorShadowLightCellTerrain (Cell cell, Tile tile, int zLevelOffset, int iCurrentTextureID, boolean bTransparency) {
-		if (cell.isLight () && Game.OPENGL_13_AVAILABLE) {
+		if (cell.isLight ()) {
 			return setColorShadowLightCellTerrain (cell, 0, tile, bTransparency, iCurrentTextureID, zLevelOffset);
 		} else {
 			return setColorShadowLightCellTerrain (cell, getColorShadowLightCell (cell, zLevelOffset), tile, bTransparency, iCurrentTextureID, zLevelOffset);
@@ -587,7 +584,7 @@ public final class MainPanel {
 
 
 	public static int setColorShadowLightCell (Cell cell, Tile tile, int zLevelOffset, int iCurrentTextureID, boolean bTransparency) {
-		if (cell.isLight () && Game.OPENGL_13_AVAILABLE) {
+		if (cell.isLight ()) {
 			return setColorShadowLightCell (cell, 0, tile, bTransparency, iCurrentTextureID, zLevelOffset);
 		} else {
 			return setColorShadowLightCell (cell, getColorShadowLightCell (cell, zLevelOffset), tile, bTransparency, iCurrentTextureID, zLevelOffset);
@@ -602,79 +599,20 @@ public final class MainPanel {
 
 	public static int setColorShadowLightCell (Cell cell, float fShadowLightColor, Tile tile, boolean bTransparency, int iCurrentTextureID, int zLevelOffset) {
 		if (cell.isLight ()) {
-			if (Game.OPENGL_13_AVAILABLE) {
-				if (zLevelOffset > 1) {
-					UtilsGL.setTextureBrightnessDarker (tile, cell, bTransparency);
-				} else {
-					UtilsGL.setTextureBrightness (tile, cell, bTransparency);
-				}
-				return -1;
+			if (zLevelOffset > 1) {
+				UtilsGL.setTextureBrightnessDarker (tile, cell, bTransparency);
 			} else {
-				float fRed;
-				if (cell.isLightRedFull ()) {
-					fRed = fShadowLightColor + ((zLevelOffset > 1) ? 0.15f : 0.2f);
-				} else if (cell.isLightRedHalf ()) {
-					fRed = fShadowLightColor + ((zLevelOffset > 1) ? 0.05f : 0.1f);
-				} else {
-					fRed = fShadowLightColor - ((zLevelOffset > 1) ? 0.15f : 0.1f);
-				}
-				if (fRed > 1f) {
-					fRed = 1f;
-				} else if (fRed < 0) {
-					fRed = 0;
-				}
-				float fGreen;
-				if (cell.isLightGreenFull ()) {
-					fGreen = fShadowLightColor + ((zLevelOffset > 1) ? 0.15f : 0.2f);
-				} else if (cell.isLightGreenHalf ()) {
-					fGreen = fShadowLightColor + ((zLevelOffset > 1) ? 0.05f : 0.1f);
-				} else {
-					fGreen = fShadowLightColor - ((zLevelOffset > 1) ? 0.15f : 0.1f);
-				}
-				if (fGreen > 1f) {
-					fGreen = 1f;
-				} else if (fGreen < 0) {
-					fGreen = 0;
-				}
-				float fBlue;
-				if (cell.isLightBlueFull ()) {
-					fBlue = fShadowLightColor + ((zLevelOffset > 1) ? 0.15f : 0.2f);
-				} else if (cell.isLightBlueHalf ()) {
-					fBlue = fShadowLightColor + ((zLevelOffset > 1) ? 0.05f : 0.1f);
-				} else {
-					fBlue = fShadowLightColor - ((zLevelOffset > 1) ? 0.15f : 0.1f);
-				}
-				if (fBlue > 1f) {
-					fBlue = 1f;
-				} else if (fBlue < 0) {
-					fBlue = 0;
-				}
-
-				iCurrentTextureID = UtilsGL.setTexture (tile, iCurrentTextureID);
-				if (cell.isOpen ()) {
-					GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
-					if (bTransparency) {
-						GL11.glColor4f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), TRANSPARENCY);
-					} else {
-						GL11.glColor3f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
-					}
-				} else {
-					if (bTransparency) {
-						GL11.glColor4f (fRed, fGreen, fBlue, TRANSPARENCY);
-					} else {
-						GL11.glColor3f (fRed, fGreen, fBlue);
-					}
-				}
-				return iCurrentTextureID;
+				UtilsGL.setTextureBrightness (tile, cell, bTransparency);
 			}
+			return -1;
 		} else {
 			iCurrentTextureID = UtilsGL.setTexture (tile, iCurrentTextureID);
 
 			GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
 			if (bTransparency) {
-				GL11.glColor4f (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue (), TRANSPARENCY);
+				UtilsGL.setColor (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue (), TRANSPARENCY);
 			} else {
-				GL11.glColor3f (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue ());
+				UtilsGL.setColor (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue ());
 			}
 			return iCurrentTextureID;
 		}
@@ -683,68 +621,17 @@ public final class MainPanel {
 
 	public static int setColorShadowLightCellTerrain (Cell cell, float fShadowLightColor, Tile tile, boolean bTransparency, int iCurrentTextureID, int zLevelOffset) {
 		if (cell.isLight ()) {
-			if (Game.OPENGL_13_AVAILABLE) {
-				if (zLevelOffset == 0) {
-					UtilsGL.setTextureBrightnessBright (tile, cell, bTransparency);
-				} else if (zLevelOffset > 1) {
-					UtilsGL.setTextureBrightnessDarker (tile, cell, bTransparency);
-				} else {
-					UtilsGL.setTextureBrightness (tile, cell, bTransparency);
-				}
-				return -1;
+			if (zLevelOffset == 0) {
+				UtilsGL.setTextureBrightnessBright (tile, cell, bTransparency);
+			} else if (zLevelOffset > 1) {
+				UtilsGL.setTextureBrightnessDarker (tile, cell, bTransparency);
 			} else {
-				float fRed;
-				if (cell.isLightRedFull ()) {
-					fRed = fShadowLightColor + ((zLevelOffset > 1) ? 0.15f : 0.2f);
-				} else if (cell.isLightRedHalf ()) {
-					fRed = fShadowLightColor + ((zLevelOffset > 1) ? 0.05f : 0.1f);
-				} else {
-					fRed = fShadowLightColor - ((zLevelOffset > 1) ? 0.15f : 0.1f);
-				}
-				if (fRed > 1f) {
-					fRed = 1f;
-				} else if (fRed < 0) {
-					fRed = 0;
-				}
-				float fGreen;
-				if (cell.isLightGreenFull ()) {
-					fGreen = fShadowLightColor + ((zLevelOffset > 1) ? 0.15f : 0.2f);
-				} else if (cell.isLightGreenHalf ()) {
-					fGreen = fShadowLightColor + ((zLevelOffset > 1) ? 0.05f : 0.1f);
-				} else {
-					fGreen = fShadowLightColor - ((zLevelOffset > 1) ? 0.15f : 0.1f);
-				}
-				if (fGreen > 1f) {
-					fGreen = 1f;
-				} else if (fGreen < 0) {
-					fGreen = 0;
-				}
-				float fBlue;
-				if (cell.isLightBlueFull ()) {
-					fBlue = fShadowLightColor + ((zLevelOffset > 1) ? 0.15f : 0.2f);
-				} else if (cell.isLightBlueHalf ()) {
-					fBlue = fShadowLightColor + ((zLevelOffset > 1) ? 0.05f : 0.1f);
-				} else {
-					fBlue = fShadowLightColor - ((zLevelOffset > 1) ? 0.15f : 0.1f);
-				}
-				if (fBlue > 1f) {
-					fBlue = 1f;
-				} else if (fBlue < 0) {
-					fBlue = 0;
-				}
-
-				iCurrentTextureID = UtilsGL.setTexture (tile, iCurrentTextureID);
-				GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
-				if (bTransparency) {
-					GL11.glColor4f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue (), TRANSPARENCY);
-				} else {
-					GL11.glColor3f (fRed + ged.getRed (), fGreen + ged.getGreen (), fBlue + ged.getBlue ());
-				}
-				return iCurrentTextureID;
+				UtilsGL.setTextureBrightness (tile, cell, bTransparency);
 			}
+			return -1;
 		} else {
 			iCurrentTextureID = UtilsGL.setTexture (tile, iCurrentTextureID);
-			if (Game.OPENGL_13_AVAILABLE && zLevelOffset == 0) {
+			if (zLevelOffset == 0) {
 				UtilsGL.setTextureBrightnessBright (tile, cell, bTransparency);
 				return -1;
 			} else {
@@ -754,9 +641,9 @@ public final class MainPanel {
 
 				GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
 				if (bTransparency) {
-					GL11.glColor4f (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue (), TRANSPARENCY);
+					UtilsGL.setColor (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue (), TRANSPARENCY);
 				} else {
-					GL11.glColor3f (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue ());
+					UtilsGL.setColor (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue ());
 				}
 			}
 			return iCurrentTextureID;
@@ -769,9 +656,9 @@ public final class MainPanel {
 
 		GlobalEventData ged = Game.getWorld ().getGlobalEvents ();
 		if (bTransparency) {
-			GL11.glColor4f (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue (), TRANSPARENCY);
+			UtilsGL.setColor (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue (), TRANSPARENCY);
 		} else {
-			GL11.glColor3f (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue ());
+			UtilsGL.setColor (fShadowLightColor + ged.getRed (), fShadowLightColor + ged.getGreen (), fShadowLightColor + ged.getBlue ());
 		}
 
 		return iCurrentTextureID;
@@ -826,7 +713,7 @@ public final class MainPanel {
 		}
 
 		// Grid + orders
-		GL11.glColor3f (1, 1, 1);
+		UtilsGL.setColor (1, 1, 1);
 		forPrincipalGrid: for (int i = cellXMax; i >= cellXMin; i--) {
 			for (int j = cellYMin; j <= cellYMax; j++) {
 				iYGeneral = iBaseYGeneral - (i - j) * (Tile.TERRAIN_ICON_HEIGHT / 2);
@@ -879,7 +766,7 @@ public final class MainPanel {
 			}
 		}
 
-		GL11.glColor3f (1, 1, 1);
+		UtilsGL.setColor (1, 1, 1);
 		return currentTextureID;
 	}
 
@@ -935,7 +822,7 @@ public final class MainPanel {
 					z3D = (tDMouseON) ? pointTileMouse.z : zView;
 				}
 				Cell cell;
-				GL11.glColor4f (1, 1, 1, 1);
+				UtilsGL.setColor (1, 1, 1);
 
 				// Miramos donde está el ratón para mostrar info por pantalla y el cuadradito blanco
 				boolean mouseOK = true;
@@ -1209,7 +1096,7 @@ public final class MainPanel {
 			}
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -1315,10 +1202,6 @@ public final class MainPanel {
 					UtilsGL.drawTextureZ (iXGeneral, iYSpecific, iXGeneral + tile.getTileWidth (), iYSpecific + tile.getTileHeight (), tile.getTileSetTexX0 (), tile.getTileSetTexY0 (), tile.getTileSetTexX1 (), tile.getTileSetTexY1 (), iDepth);
 					// Debug, fuerza de los fluidos
 					// if (Game.DEBUG_MODE) {
-					// UtilsGL.glEnd ();
-					// GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-					// GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-					// UtilsGL.glBegin (GL11.GL_QUADS);
 					// currentTextureID = Game.TEXTURE_FONT_ID;
 					//
 					// UtilsGL.drawStringZ (Integer.toString (cell.getTerrain ().getFluidCount ()), iXGeneral + Tile.TERRAIN_ICON_WIDTH / 2 - UtilFont.MAX_WIDTH / 2, iYSpecific + UtilFont.MAX_HEIGHT / 2, iDepth + 1);
@@ -2291,15 +2174,13 @@ public final class MainPanel {
 			iY = PanelStyle.keepInside (iY, iHeight, PanelStyle.TOOLTIP_PADDING_Y, renderHeight);
 
 			PanelStyle.renderTooltipPanel (iX, iY, iWidth, iHeight);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 			for (int i = 0; i < alMessages.size (); i++) {
 				UtilsGL.drawString (alMessages.get (i), iX, iY + (i * (UtilFont.MAX_HEIGHT + 5)), PanelStyle.soften (alColor.get (i)));
 			}
 
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 		}
 	}
 
@@ -2503,13 +2384,6 @@ public final class MainPanel {
 	}
 
 
-	/**
-	 * Cambia la textura Y añadi brillo
-	 * 
-	 * @param iTexture
-	 * 
-	 * private static void unsetBrightNess (int iTexture) { //UtilsGL.glEnd (); // GL11.glBindTexture (GL11.GL_TEXTURE_2D, iTexture); // GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE); // GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL13.GL_COMBINE_RGB, GL11.GL_MODULATE); //UtilsGL.glBegin (GL11.GL_QUADS); }
-	 */
 	public static void resize (int renderWidth, int renderHeight) {
 		MainPanel.renderWidth = renderWidth;
 		MainPanel.renderHeight = renderHeight;

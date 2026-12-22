@@ -5,8 +5,6 @@ import java.awt.Desktop;
 import java.io.File;
 import java.util.ArrayList;
 
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL11;
 
 import xaos.Towns;
 import xaos.TownsProperties;
@@ -937,15 +935,13 @@ public final class CommandPanel {
             	} else {
                     MainMenuPanel.loadingGame = true;
                     Game.getPanelMainMenu().render();
-                    Display.update();
-                    Display.sync(Game.FPS_MAINMENU); // Para "capear" a 30 fps
-                    GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_ACCUM_BUFFER_BIT | GL11.GL_STENCIL_BUFFER_BIT);
+                    UtilsGL.showFrame(Game.FPS_MAINMENU);
                     Game.startGame(sParameter, sParameter2);
             	}
             } else if (sCommand.equals(COMMAND_MM_CONTINUEGAME)) {
                 MainMenuPanel.loadingGame = true;
                 Game.getPanelMainMenu().render();
-                Display.update();
+                UtilsGL.showFrame(Game.FPS_MAINMENU);
                 if (sParameter2 != null) {
                     Game.continueGame(sParameter, sParameter2);
                 } else {

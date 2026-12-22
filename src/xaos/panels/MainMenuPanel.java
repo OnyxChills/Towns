@@ -9,9 +9,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.opengl.Display;
-import org.lwjgl.opengl.GL11;
 import xaos.property.PropertyFile;
 
 import xaos.Towns;
@@ -24,6 +21,8 @@ import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.MenuControl;
 import xaos.panels.menus.OptionsMenu;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Keys;
+import xaos.platform.Renderer;
 import xaos.utils.ColorGL;
 import xaos.utils.Log;
 import xaos.utils.Messages;
@@ -85,14 +84,14 @@ public final class MainMenuPanel implements Runnable {
 
         loadMenuTexture(false);
 
-        TextureData textureSMPLogo = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "SMP_LOGO_FILE"), GL11.GL_MODULATE); //$NON-NLS-1$
+        TextureData textureSMPLogo = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "SMP_LOGO_FILE")); //$NON-NLS-1$
         if (textureSMPLogo == null) {
             Log.log(Log.LEVEL_ERROR, Messages.getString("MainMenuPanel.21"), getClass().getName()); //$NON-NLS-1$
             Game.exit();
         }
         TEXTURE_SMP_LOGO_ID = textureSMPLogo.getTextureID();
 
-        TextureData textureLoading = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "LOADING_FILE"), GL11.GL_REPLACE); //$NON-NLS-1$
+        TextureData textureLoading = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "LOADING_FILE")); //$NON-NLS-1$
         if (textureLoading == null) {
             Log.log(Log.LEVEL_ERROR, Messages.getString("MainMenuPanel.24"), getClass().getName()); //$NON-NLS-1$
             Game.exit();
@@ -102,7 +101,7 @@ public final class MainMenuPanel implements Runnable {
         imageLoadingWidth = textureLoading.getWidth();
         imageLoadingHeight = textureLoading.getHeight();
 
-        textureLoading = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "TOWNS_LOGO_FILE"), GL11.GL_REPLACE); //$NON-NLS-1$ //$NON-NLS-2$
+        textureLoading = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "TOWNS_LOGO_FILE")); //$NON-NLS-1$ //$NON-NLS-2$
         if (textureLoading == null) {
             Log.log(Log.LEVEL_ERROR, Messages.getString("MainMenuPanel.25"), getClass().getName()); //$NON-NLS-1$
             Game.exit();
@@ -130,7 +129,7 @@ public final class MainMenuPanel implements Runnable {
     }
 
     public void loadMenuTexture(boolean bUnload) {
-        final TextureData textureMainMenu = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "MAINMENU_BG_FILE"), GL11.GL_REPLACE, true); //$NON-NLS-1$
+        final TextureData textureMainMenu = UtilsGL.loadTexture(Towns.getPropertiesString(PropertyFile.PROPERTY_FILE_GRAPHICS, "MAINMENU_BG_FILE"), true); //$NON-NLS-1$
         if (textureMainMenu == null) {
             Log.log(Log.LEVEL_ERROR, Messages.getString("MainMenuPanel.0"), getClass().getName()); //$NON-NLS-1$
             Game.exit();
@@ -452,7 +451,7 @@ public final class MainMenuPanel implements Runnable {
     public void setSettingHotkey(boolean settingHotkey, int iFN) {
         if (settingHotkey) {
             this.settingHotkey = 1;
-            new TypingPanel(Messages.getString("MainMenuPanel.48") + UtilsKeyboard.getFNHumanString(iFN) + ((UtilsKeyboard.getKey(iFN, 0) == Keyboard.KEY_NONE) ? "" : Messages.getString("MainMenuPanel.50") + Keyboard.getKeyName(UtilsKeyboard.getKey(iFN, 0)) + ")"), Messages.getString("OptionsMenu.8"), TypingPanel.TYPE_REDEFINE_KEYS, iFN); //$NON-NLS-1$ //$NON-NLS-5$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+            new TypingPanel(Messages.getString("MainMenuPanel.48") + UtilsKeyboard.getFNHumanString(iFN) + ((UtilsKeyboard.getKey(iFN, 0) == Keys.NONE) ? "" : Messages.getString("MainMenuPanel.50") + Keys.getName(UtilsKeyboard.getKey(iFN, 0)) + ")"), Messages.getString("OptionsMenu.8"), TypingPanel.TYPE_REDEFINE_KEYS, iFN); //$NON-NLS-1$ //$NON-NLS-5$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
         } else {
             this.settingHotkey = 0;
             // El panel se cierra, cambiamos los textos de todos los menus COMMAND_CHANGE_HOTKEY
@@ -490,7 +489,7 @@ public final class MainMenuPanel implements Runnable {
     }
 
     public void render() {
-        GL11.glColor4f(1, 1, 1, 1);
+        UtilsGL.setColor(1, 1, 1);
 
         int iMaxSize = renderWidth;
         if (renderHeight > iMaxSize) {
@@ -506,65 +505,50 @@ public final class MainMenuPanel implements Runnable {
 
         if (startingGame > 0) {
             // Pintamos el logo
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, TEXTURE_SMP_LOGO_ID);
-            GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-            UtilsGL.glBegin(GL11.GL_QUADS);
+            UtilsGL.begin(TEXTURE_SMP_LOGO_ID);
             UtilsGL.drawTexture(centerX - iMaxSize, centerY - iMaxSize, centerX + iMaxSize, centerY + iMaxSize, 0, 0, 1, 1, startingGameColor);
-            UtilsGL.glEnd();
+            UtilsGL.end();
             return;
         } else {
             if (deleteLogoTexture) {
                 deleteLogoTexture = false;
 
                 // Descargamos el logo de la memoria
-                GL11.glDeleteTextures(TEXTURE_SMP_LOGO_ID);
+                Renderer.deleteTexture(TEXTURE_SMP_LOGO_ID);
             }
         }
 
         // Pintamos el fondo
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, TEXTURE_MAIN_MENU_ID);
-        GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.beginUntinted(TEXTURE_MAIN_MENU_ID);
         UtilsGL.drawTexture(centerX - iMaxSize, centerY - iMaxSize, centerX + iMaxSize, centerY + iMaxSize, 0, 0, 1, 1);
-        UtilsGL.glEnd();
+        UtilsGL.end();
 
         // Pintamos el logo Towns
         if (!menu.isWindow() || loadingGame) {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, TEXTURE_TOWNS_LOGO_ID);
-            GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
-            UtilsGL.glBegin(GL11.GL_QUADS);
+            UtilsGL.beginUntinted(TEXTURE_TOWNS_LOGO_ID);
             UtilsGL.drawTexture(centerX - imageTownsLogoWidth / 2, centerY - 10 - imageTownsLogoHeight, centerX + imageTownsLogoWidth / 2, centerY - 10, 0, 0, 1, 1);
-            UtilsGL.glEnd();
+            UtilsGL.end();
         }
 
         boolean bTextureFontLoaded = false;
         if (loadingGame) {
             // Pintamos el loading
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, TEXTURE_LOADING_ID);
-            GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_REPLACE);
-            UtilsGL.glBegin(GL11.GL_QUADS);
+            UtilsGL.beginUntinted(TEXTURE_LOADING_ID);
             UtilsGL.drawTexture(centerX - imageLoadingWidth / 2, centerY + 10, centerX + imageLoadingWidth / 2, centerY + 10 + imageLoadingHeight, 0, 0, 1, 1);
-            UtilsGL.glEnd();
+            UtilsGL.end();
 
             // Si hay texto de loading lo pintamos también
             String sLoadingText = getLoadingText();
             if (sLoadingText.length() > 0) {
                 bTextureFontLoaded = true;
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-                GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-
-                UtilsGL.glBegin(GL11.GL_QUADS);
+                UtilsGL.begin(Game.TEXTURE_FONT_ID);
                 UtilsGL.drawStringWithBorder(sLoadingText, centerX - (UtilFont.getWidth(sLoadingText) / 2), centerY + 20 + imageLoadingHeight, COLORGL_WHITE, COLORGL_BLACK);
-                UtilsGL.glEnd();
+                UtilsGL.end();
             }
         }
 
         // Versión del juego abajo a la derecha
-        if (!bTextureFontLoaded) {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-            GL11.glTexEnvf(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-        }
-        UtilsGL.glBegin(GL11.GL_QUADS);
+        UtilsGL.begin(Game.TEXTURE_FONT_ID);
         String sVersion = TownsProperties.GAME_VERSION;
         if (TownsProperties.DEMO_VERSION) {
             sVersion += " (demo)"; //$NON-NLS-1$
@@ -575,7 +559,7 @@ public final class MainMenuPanel implements Runnable {
         if (TownsProperties.DEMO_VERSION) {
             UtilsGL.drawStringWithBorder(Messages.getString("MainMenuPanel.23"), 11, renderY + renderHeight - UtilFont.MAX_HEIGHT - 10, COLORGL_WHITE, COLORGL_BLACK); //$NON-NLS-1$
         }
-        UtilsGL.glEnd();
+        UtilsGL.end();
 
         if (!loadingGame && !isSettingSavegameName() && !isSettingHotkey() && !isSettingNewServer()) {
             // Pintamos el menú
@@ -667,7 +651,7 @@ public final class MainMenuPanel implements Runnable {
                     if (settingHotkey == 1) {
                         UtilsKeyboard.redefineKey(0, TypingPanel.TYPING_PARAMETER, Integer.parseInt(TypingPanel.getNewText()));
                         settingHotkey = 2;
-                        TypingPanel.setTitle(Messages.getString("MainMenuPanel.52") + UtilsKeyboard.getFNHumanString(TypingPanel.TYPING_PARAMETER) + ((UtilsKeyboard.getKey(TypingPanel.TYPING_PARAMETER, 0) == Keyboard.KEY_NONE) ? "" : Messages.getString("MainMenuPanel.50") + Keyboard.getKeyName(UtilsKeyboard.getKey(TypingPanel.TYPING_PARAMETER, 1)) + ")")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+                        TypingPanel.setTitle(Messages.getString("MainMenuPanel.52") + UtilsKeyboard.getFNHumanString(TypingPanel.TYPING_PARAMETER) + ((UtilsKeyboard.getKey(TypingPanel.TYPING_PARAMETER, 0) == Keys.NONE) ? "" : Messages.getString("MainMenuPanel.50") + Keys.getName(UtilsKeyboard.getKey(TypingPanel.TYPING_PARAMETER, 1)) + ")")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
                         TypingPanel.setNewText(new String());
                     } else {
                         // Key 2
@@ -677,11 +661,11 @@ public final class MainMenuPanel implements Runnable {
                 } else {
                     // Ha pulsado ESC, borramos hotkeys
                     if (settingHotkey == 1) {
-                        UtilsKeyboard.redefineKey(0, TypingPanel.TYPING_PARAMETER, Keyboard.KEY_NONE);
-                        UtilsKeyboard.redefineKey(1, TypingPanel.TYPING_PARAMETER, Keyboard.KEY_NONE);
+                        UtilsKeyboard.redefineKey(0, TypingPanel.TYPING_PARAMETER, Keys.NONE);
+                        UtilsKeyboard.redefineKey(1, TypingPanel.TYPING_PARAMETER, Keys.NONE);
                     } else {
                         // Key 2
-                        UtilsKeyboard.redefineKey(1, TypingPanel.TYPING_PARAMETER, Keyboard.KEY_NONE);
+                        UtilsKeyboard.redefineKey(1, TypingPanel.TYPING_PARAMETER, Keys.NONE);
                     }
 
                     setSettingHotkey(false, 0);
@@ -699,7 +683,7 @@ public final class MainMenuPanel implements Runnable {
 
                 setSettingNewServer(false);
             }
-        } else if (iKey == Keyboard.KEY_ESCAPE && startingGame <= 0 && !loadingGame) {
+        } else if (iKey == Keys.ESCAPE && startingGame <= 0 && !loadingGame) {
             menu.goBack();
         }
     }
@@ -733,9 +717,7 @@ public final class MainMenuPanel implements Runnable {
             if (isActive()) {
                 Game.getPanelMainMenu().render();
                 // Updateamos la pantalla / ventana
-                Display.update();
-                Display.sync(Game.FPS_MAINMENU); // Para "capear" a 30 fps
-                GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_ACCUM_BUFFER_BIT | GL11.GL_STENCIL_BUFFER_BIT);
+                UtilsGL.showFrame(Game.FPS_MAINMENU);
             }
         }
     }

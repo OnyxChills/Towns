@@ -11,13 +11,13 @@ public class TextureData extends ImageData {
 
     private final int textureID;
 
-    public TextureData(String fileName, int width, int height, ByteBuffer imagePixels, int format, int textureID) {
-        super(fileName, width, height, imagePixels, format);
+    public TextureData(String fileName, int width, int height, ByteBuffer imagePixels, boolean alpha, int textureID) {
+        super(fileName, width, height, imagePixels, alpha);
         this.textureID = textureID;
     }
 
     public TextureData(ImageData image, int textureID) {
-        super(image.getFileName(), image.getWidth(), image.getHeight(), image.getImagePixels(), image.getFormat());
+        super(image.getFileName(), image.getWidth(), image.getHeight(), image.getImagePixels(), image.hasAlpha());
         this.textureID = textureID;
     }
 

@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.StringTokenizer;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.campaign.MissionData;
 import xaos.campaign.TutorialFlow;
@@ -76,11 +75,9 @@ public class ImagesPanel {
 
 	public static void render (int mousePanel) {
 		// Fondo
-		GL11.glColor4f (1, 1, 1, 1);
+		UtilsGL.setColor (1, 1, 1);
 		int iCurrentTexture = tilePanel[0].getTextureID ();
-		GL11.glBindTexture (GL11.GL_TEXTURE_2D, tilePanel[0].getTextureID ());
-		GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		UtilsGL.glBegin (GL11.GL_QUADS);
+		UtilsGL.begin (tilePanel[0].getTextureID ());
 		UIPanel.renderBackground (tilePanel, panelPoint, WIDTH, HEIGHT);
 
 		// Get the current flow
@@ -94,10 +91,8 @@ public class ImagesPanel {
 			// setMaxFlowReaded (getCurrentFlowIndex ());
 			// }
 
-			UtilsGL.glEnd ();
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.end ();
+			UtilsGL.begin (Game.TEXTURE_FONT_ID);
 
 			int iY = panelPoint.y + UtilFont.MAX_HEIGHT;
 			// Title
@@ -121,12 +116,10 @@ public class ImagesPanel {
 				}
 			}
 
-			UtilsGL.glEnd ();
+			UtilsGL.end ();
 
 			iCurrentTexture = tilePanel[0].getTextureID ();
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
-			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-			UtilsGL.glBegin (GL11.GL_QUADS);
+			UtilsGL.begin (iCurrentTexture);
 
 			// Image
 			if (tutorialFlow.getImage () != null) {
@@ -176,7 +169,7 @@ public class ImagesPanel {
 			UIPanel.drawTile (tileNextDisabled, nextImagePoint);
 		}
 
-		UtilsGL.glEnd ();
+		UtilsGL.end ();
 	}
 
 
@@ -282,7 +275,7 @@ public class ImagesPanel {
 		if (missionData != null) {
 			for (int i = 0; i < missionData.getTutorialFlows ().size (); i++) {
 				if (missionData.getTutorialFlows ().get (i).getImage () != null && !hashImageTextureData.containsKey (missionData.getTutorialFlows ().get (i).getImage ())) {
-					TextureData td = UtilsGL.loadTexture (missionData.getTutorialFlows ().get (i).getImage (), GL11.GL_MODULATE);
+					TextureData td = UtilsGL.loadTexture (missionData.getTutorialFlows ().get (i).getImage ());
 					if (td != null) {
 						td.clearPixels ();
 						hashImageTextureData.put (missionData.getTutorialFlows ().get (i).getImage (), td);

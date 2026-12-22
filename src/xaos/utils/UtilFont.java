@@ -11,7 +11,6 @@ import java.awt.font.GlyphVector;
 import java.awt.image.BufferedImage;
 import java.io.File;
 
-import org.lwjgl.opengl.GL11;
 
 import xaos.Towns;
 import xaos.main.Game;
@@ -95,7 +94,7 @@ public final class UtilFont {
             image = drawChars(scaledFont, size);
         }
 
-        texture = UtilsGL.loadTexture(UtilsGL.toImage(image), GL11.GL_MODULATE);
+        texture = UtilsGL.loadTexture(UtilsGL.toImage(image));
         Game.TEXTURE_FONT_ID = texture.getTextureID();
     }
 
