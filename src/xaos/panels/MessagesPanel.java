@@ -204,7 +204,6 @@ public final class MessagesPanel {
                 }
             }
         }
-        UtilsGL.end();
     }
 
     public static MessagesPanelData[] getMessagesData(int messageType) {

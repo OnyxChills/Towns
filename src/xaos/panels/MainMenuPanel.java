@@ -23,6 +23,7 @@ import xaos.panels.menus.OptionsMenu;
 import xaos.panels.menus.SmartMenu;
 import xaos.platform.Keys;
 import xaos.platform.Renderer;
+import xaos.platform.Window;
 import xaos.utils.ColorGL;
 import xaos.utils.Log;
 import xaos.utils.Messages;
@@ -507,7 +508,6 @@ public final class MainMenuPanel implements Runnable {
             // Pintamos el logo
             UtilsGL.begin(TEXTURE_SMP_LOGO_ID);
             UtilsGL.drawTexture(centerX - iMaxSize, centerY - iMaxSize, centerX + iMaxSize, centerY + iMaxSize, 0, 0, 1, 1, startingGameColor);
-            UtilsGL.end();
             return;
         } else {
             if (deleteLogoTexture) {
@@ -521,13 +521,11 @@ public final class MainMenuPanel implements Runnable {
         // Pintamos el fondo
         UtilsGL.beginUntinted(TEXTURE_MAIN_MENU_ID);
         UtilsGL.drawTexture(centerX - iMaxSize, centerY - iMaxSize, centerX + iMaxSize, centerY + iMaxSize, 0, 0, 1, 1);
-        UtilsGL.end();
 
         // Pintamos el logo Towns
         if (!menu.isWindow() || loadingGame) {
             UtilsGL.beginUntinted(TEXTURE_TOWNS_LOGO_ID);
             UtilsGL.drawTexture(centerX - imageTownsLogoWidth / 2, centerY - 10 - imageTownsLogoHeight, centerX + imageTownsLogoWidth / 2, centerY - 10, 0, 0, 1, 1);
-            UtilsGL.end();
         }
 
         boolean bTextureFontLoaded = false;
@@ -535,7 +533,6 @@ public final class MainMenuPanel implements Runnable {
             // Pintamos el loading
             UtilsGL.beginUntinted(TEXTURE_LOADING_ID);
             UtilsGL.drawTexture(centerX - imageLoadingWidth / 2, centerY + 10, centerX + imageLoadingWidth / 2, centerY + 10 + imageLoadingHeight, 0, 0, 1, 1);
-            UtilsGL.end();
 
             // Si hay texto de loading lo pintamos también
             String sLoadingText = getLoadingText();
@@ -543,7 +540,6 @@ public final class MainMenuPanel implements Runnable {
                 bTextureFontLoaded = true;
                 UtilsGL.begin(Game.TEXTURE_FONT_ID);
                 UtilsGL.drawStringWithBorder(sLoadingText, centerX - (UtilFont.getWidth(sLoadingText) / 2), centerY + 20 + imageLoadingHeight, COLORGL_WHITE, COLORGL_BLACK);
-                UtilsGL.end();
             }
         }
 
@@ -559,7 +555,6 @@ public final class MainMenuPanel implements Runnable {
         if (TownsProperties.DEMO_VERSION) {
             UtilsGL.drawStringWithBorder(Messages.getString("MainMenuPanel.23"), 11, renderY + renderHeight - UtilFont.MAX_HEIGHT - 10, COLORGL_WHITE, COLORGL_BLACK); //$NON-NLS-1$
         }
-        UtilsGL.end();
 
         if (!loadingGame && !isSettingSavegameName() && !isSettingHotkey() && !isSettingNewServer()) {
             // Pintamos el menú
@@ -717,7 +712,7 @@ public final class MainMenuPanel implements Runnable {
             if (isActive()) {
                 Game.getPanelMainMenu().render();
                 // Updateamos la pantalla / ventana
-                UtilsGL.showFrame(Game.FPS_MAINMENU);
+                Window.showNow();
             }
         }
     }

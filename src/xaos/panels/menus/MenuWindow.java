@@ -446,7 +446,6 @@ class MenuWindow {
         }
         UtilsGL.begin(Game.TEXTURE_FONT_ID);
         UtilsGL.drawString(text, left, middle - UtilFont.MAX_HEIGHT / 2, color);
-        UtilsGL.end();
     }
 
     private static void drawCentered(String text, int center, int middle, ColorGL color) {

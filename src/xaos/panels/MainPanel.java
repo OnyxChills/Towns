@@ -1096,7 +1096,6 @@ public final class MainPanel {
 			}
 		}
 
-		UtilsGL.end ();
 	}
 
 
@@ -2180,7 +2179,6 @@ public final class MainPanel {
 				UtilsGL.drawString (alMessages.get (i), iX, iY + (i * (UtilFont.MAX_HEIGHT + 5)), PanelStyle.soften (alColor.get (i)));
 			}
 
-			UtilsGL.end ();
 		}
 	}
 

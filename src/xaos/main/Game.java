@@ -81,7 +81,7 @@ import xaos.utils.UtilsServer;
 import xaos.zones.ZoneManager;
 
 
-public final class Game {
+public final class Game implements Window.Content {
 
 	private static final long serialVersionUID = 1449863524190928424L;
 
@@ -246,8 +246,15 @@ public final class Game {
 		int width = Math.max (MIN_DISPLAY_WIDTH, Math.min (desktopWidth, configuredWidth));
 		int height = Math.max (MIN_DISPLAY_HEIGHT, Math.min (desktopHeight, configuredHeight));
 
+		UtilsGL.openWindow (width, height, fullscreen, this);
+		Game.exit ();
+	}
+
+
+	@Override
+	public void onOpen () {
 		// Inicializamos OpenGL
-		UtilsGL.initGL (width, height, fullscreen);
+		UtilsGL.initGL ();
 		UtilsAL.initAL (Game.getVolumeMusic (), Game.getVolumeFX ());
 
 		// Depths
@@ -271,9 +278,8 @@ public final class Game {
 		panelMainMenu = new MainMenuPanel (0, 0, UtilsGL.getWidth (), UtilsGL.getHeight ());
 		panelMainMenu.setActive (true);
 
-		// Main loop
-		run ();
-
+		// Hacemos sonar la música del main menú
+		UtilsAL.play (UtilsAL.SOURCE_MUSIC_MAINMENU);
 	}
 
 
@@ -1322,110 +1328,40 @@ public final class Game {
 
 
 	/**
-	 * Se encarga de todo, OJO! No estamos extendiendo de runnable (single threaded)
+	 * Handles the input, advances the game and draws it
 	 */
-	public void run () {
-		// Hacemos sonar la música del main menú
-		UtilsAL.play (UtilsAL.SOURCE_MUSIC_MAINMENU);
-//		int checkTrigger = (4 * FPS_INGAME); // Para que lo mire nada más empezar, en el primer ciclo
-//		boolean bVictory = false;
+	@Override
+	public void onFrame () {
+		Window.setMaxFps (getPanelMainMenu ().isActive () ? FPS_MAINMENU : FPS_INGAME);
 
-//		int iMissionCompletedWidth = (UtilFont.getWidth (Messages.getString ("Game.2"))) / 2; //$NON-NLS-1$
-		while (!Window.isCloseRequested ()) {
-			handleResize ();
+		handleResize ();
 
-			// Tratamos los eventos del mouse
-			checkMouseEvents ();
-			// Tratamos los eventos del teclado
-			checkKeyboardEvents ();
+		// Tratamos los eventos del mouse
+		checkMouseEvents ();
+		// Tratamos los eventos del teclado
+		checkKeyboardEvents ();
 
-			// Game logic
-			if (!getPanelMainMenu ().isActive ()) {
-				world.nextTurn ();
-/*
-				// Comprobamos la victoria cada 4xFPS_INGAME turnos (para ganar un poquillo de performance)
-				if (bVictory == false && world != null && getWorld ().getCampaignID () != null) {
-					checkVictory++;
-					if (checkVictory >= (4 * FPS_INGAME)) {
-						checkVictory = 0;
-						MissionData md = CampaignManager.getMission (getWorld ().getCampaignID (), getWorld ().getMissionID ());
-						if (md != null && ObjectiveData.checkCompleted (md.getObjectives ())) {
-							// Victoria !!
-							bVictory = true;
-						}
-					}
-				}
-			} else {
-				bVictory = false;
-*/
-
-/*
-				// Tutorial trigger?
-				checkTrigger++;
-				if (checkTrigger >= (4 * FPS_INGAME)) {
-					checkTrigger = 0;
-					if (Game.getCurrentMissionData () != null && Game.getCurrentMissionData ().getTutorialFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
-						if (Game.getCurrentMissionData ().getTutorialFlows ().get (Game.getCurrentMissionData ().getTutorialFlowIndex ()).getTriggers () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (Game.getCurrentMissionData ().getTutorialFlowIndex ()).getTriggers ().size () > 0) {
-							// There are triggers to check
-							if (TutorialTrigger.checkCompleted (Game.getCurrentMissionData ().getTutorialFlows ().get (Game.getCurrentMissionData ().getTutorialFlowIndex ()).getTriggers ().get (0))) {
-								// Trigger completed!
-								Game.getCurrentMissionData ().getTutorialFlows ().get (Game.getCurrentMissionData ().getTutorialFlowIndex ()).getTriggers ().remove (0);
-								// If no more triggers we update the index
-								if (Game.getCurrentMissionData ().getTutorialFlows ().get (Game.getCurrentMissionData ().getTutorialFlowIndex ()).getTriggers ().size () == 0) {
-									Game.getCurrentMissionData ().setTutorialFlowIndex (Game.getCurrentMissionData ().getTutorialFlowIndex () + 1);
-								}
-
-								// We trigger a new image on the images panel
-								ImagesPanel.triggerNewFlow ();
-							}
-						} else {
-							// No more triggers, we update the index
-							Game.getCurrentMissionData ().setTutorialFlowIndex (Game.getCurrentMissionData ().getTutorialFlowIndex () + 1);
-							//ImagesPanel.notifyFlowChanged ();
-						}
-					}
-				}
-*/
-			}
-
-			// Render
-			// if (getPanelMainMenu ().isActive () || (world != null && World.getCitizenIDs ().size () == 0)) {
-			render ();
-
-			// Misión completada?
-/*
-			if (bVictory) {
-				UtilsGL.begin (Game.TEXTURE_FONT_ID);
-				UtilsGL.drawStringWithBorder (Messages.getString ("Game.2"), (MainPanel.renderWidth / 2) - iMissionCompletedWidth, MainPanel.renderHeight / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.RED, ColorGL.WHITE); //$NON-NLS-1$
-				UtilsGL.end ();
-
-				if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU && getCurrentContextMenu () != null) {
-					// ContextMenu
-					getCurrentContextMenu ().render ();
-				}
-			}
-*/
-
-			if (takeScreenshot) {
-				takeScreenshot ();
-			}
-
-			UtilsGL.showFrame (getPanelMainMenu ().isActive () ? FPS_MAINMENU : FPS_INGAME);
-
-			// if (getMainFrame ().isWantsToResize ()) {
-			// getMainFrame ().setWantsToResize (false);
-			// getMainFrame ().resize ();
-			//
-			// deleteCurrentContextMenu ();
-			// if (getCurrentInfoPanel () != null) {
-			// closeInfoPanel ();
-			// }
-			// }
-			// }
+		// Game logic
+		if (!getPanelMainMenu ().isActive ()) {
+			world.nextTurn ();
 		}
 
-		// Exit
-		Game.exit ();
+		// Render
+		render ();
+
+		if (takeScreenshot) {
+			takeScreenshot ();
+		}
+	}
+
+
+	/**
+	 * Draws the game while the size of the window changes
+	 */
+	@Override
+	public void onResize () {
+		handleResize ();
+		render ();
 	}
 
 
@@ -2293,8 +2229,6 @@ public final class Game {
 
 
 	public static void exit () {
-		UtilsGL.destroy ();
-		UtilsAL.destroy ();
 		System.exit (0);
 	}
 }

@@ -9,9 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
 
 import javax.imageio.ImageIO;
@@ -37,13 +35,7 @@ public final class UtilsGL {
 	/** Width and height of a sprite sheet with one pixel per game pixel */
 	private static final int SHEET_SIZE = 1024;
 
-	// Between begin () and end ()
-	private static boolean drawing = false;
-	private static boolean drawnAny = false;
-
 	// Textures
-	private static int maxTextureId = 1;
-	private static final Deque<Integer> freeTextureIds = new ArrayDeque<Integer> ();
 	private static final HashMap<String, ImageData> cachedImages = new HashMap<String, ImageData> ();
 	private static final HashMap<String, boolean[][]> cachedTextureAlphas = new HashMap<String, boolean[][]> ();
 
@@ -55,18 +47,20 @@ public final class UtilsGL {
 
 
 	/**
-	 * inits the openGL system and sets the initial width and height for the window
-	 * 
-	 * @param width
-	 * @param height
-	 * @param bFullScreen
+	 * Opens the window with the given size, and stays here until the player closes it
 	 */
-	public static void initGL (int width, int height, boolean bFullScreen) {
-		try {
-			lastWindowWidth = width;
-			lastWindowHeight = height;
-			Window.open ("Towns", loadImage ("icon.png").getImagePixels (), width, height, bFullScreen);
+	public static void openWindow (int width, int height, boolean bFullScreen, Window.Content content) {
+		lastWindowWidth = width;
+		lastWindowHeight = height;
+		Window.open ("Towns", loadImage ("icon.png").getImagePixels (), width, height, bFullScreen, content);
+	}
 
+
+	/**
+	 * Prepares drawing, once the window is open
+	 */
+	public static void initGL () {
+		try {
 			UiScale.update ();
 			UtilFont.createTexture ();
 			setNativeCursor ();
@@ -182,9 +176,8 @@ public final class UtilsGL {
 		final File cursorFile = new File (Towns.getPropertiesString ("GRAPHICS_FOLDER") + Towns.getPropertiesString (PropertyFile.PROPERTY_FILE_GRAPHICS, "CURSOR_FILE"));
 		BufferedImage imageCursor = ImageIO.read (cursorFile);
 
-		// Whole multiples only, up to the largest cursor the system can show
-		int size = Math.max (imageCursor.getWidth (), imageCursor.getHeight ());
-		int zoom = Math.max (1, Math.min (Math.round (UiScale.get ()), Window.getMaxCursorSize () / size));
+		// Whole multiples only
+		int zoom = Math.max (1, Math.round (UiScale.get ()));
 		int width = imageCursor.getWidth () * zoom;
 		int height = imageCursor.getHeight () * zoom;
 
@@ -205,10 +198,10 @@ public final class UtilsGL {
 
 
 	/**
-	 * Starts drawing with a texture, which the current color darkens. Ends what was being drawn before.
+	 * Starts drawing with a texture, which the current color darkens
 	 */
 	public static void begin (int textureID) {
-		begin (textureID, Renderer.Tint.MULTIPLY);
+		Renderer.begin (textureID, Renderer.Tint.MULTIPLY);
 	}
 
 
@@ -216,39 +209,7 @@ public final class UtilsGL {
 	 * Starts drawing with a texture in its own colors
 	 */
 	public static void beginUntinted (int textureID) {
-		begin (textureID, Renderer.Tint.NONE);
-	}
-
-
-	private static void begin (int textureID, Renderer.Tint tint) {
-		end ();
-		Renderer.begin (textureID, tint);
-		drawing = true;
-	}
-
-
-	public static void end () {
-		if (drawing) {
-			if (!drawnAny) {
-				// Some ATI cards have trouble with an empty series
-				Tile tile = World.getTileRedCross ();
-				drawTexture (0, 0, tile.getTileWidth (), tile.getTileHeight (), tile.getTileSetTexX0 (), tile.getTileSetTexY0 (), tile.getTileSetTexX1 (), tile.getTileSetTexY1 (), ColorGL.WHITE, 0);
-				setColor (1, 1, 1);
-			}
-
-			drawing = false;
-			drawnAny = false;
-			Renderer.end ();
-		}
-	}
-
-
-	/**
-	 * Shows what was drawn and starts the next frame
-	 */
-	public static void showFrame (int fps) {
-		Window.showFrame (fps);
-		Renderer.clear ();
+		Renderer.begin (textureID, Renderer.Tint.NONE);
 	}
 
 
@@ -280,7 +241,6 @@ public final class UtilsGL {
 
 
 	public static void drawTextureZ (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1, int z) {
-		drawnAny = true;
 		Renderer.vertex (snap (x0), snap (y0), z, texX0, texY0);
 		Renderer.vertex (snap (x0), snap (y1), z, texX0, texY1);
 		Renderer.vertex (snap (x1), snap (y1), z, texX1, texY1);
@@ -301,7 +261,6 @@ public final class UtilsGL {
 
 
 	public static void drawTexture (int x0, int y0, int x1, int y1, float texX0, float texY0, float texX1, float texY1) {
-		drawnAny = true;
 		Renderer.vertex (snap (x0), snap (y0), 0, texX0, texY0);
 		Renderer.vertex (snap (x0), snap (y1), 0, texX0, texY1);
 		Renderer.vertex (snap (x1), snap (y1), 0, texX1, texY1);
@@ -310,7 +269,6 @@ public final class UtilsGL {
 
 
 	public static void drawTexture (int x0, int y0, int x1, int y1, int x2, int y2, int x3, int y3, float texX0, float texY0, float texX1, float texY1) {
-		drawnAny = true;
 		Renderer.vertex (snap (x0), snap (y0), 0, texX0, texY0);
 		Renderer.vertex (snap (x1), snap (y1), 0, texX0, texY1);
 		Renderer.vertex (snap (x2), snap (y2), 0, texX1, texY1);
@@ -362,7 +320,6 @@ public final class UtilsGL {
 
 
 	private static void drawCharZ (float x0, float y0, float x1, float y1, CharDef cd, int z) {
-		drawnAny = true;
 		Renderer.vertex (x0, y0, z, cd.texX0, cd.texY0);
 		Renderer.vertex (x0, y1, z, cd.texX0, cd.texY1);
 		Renderer.vertex (x1, y1, z, cd.texX1, cd.texY1);
@@ -406,7 +363,6 @@ public final class UtilsGL {
 	 * Fills a rectangle with one color, without any texture
 	 */
 	public static void fillRect (int x0, int y0, int x1, int y1, ColorGL color, float opacity) {
-		end ();
 		setColor (color.r, color.g, color.b, opacity);
 		Renderer.fillRect (snap (x0), snap (y0), snap (x1), snap (y1));
 		setColor (1, 1, 1);
@@ -423,7 +379,6 @@ public final class UtilsGL {
 			PanelStyle.renderTooltipPanel (tooltipX, tooltipY, tooltipWidth, tooltipHeight);
 			begin (Game.TEXTURE_FONT_ID);
 			UtilsGL.drawString (tooltip, tooltipX, tooltipY, PanelStyle.COLOR_TEXT);
-			end ();
 		}
 	}
 
@@ -435,7 +390,6 @@ public final class UtilsGL {
 	 */
 	public static void deleteTexture (TextureData texture) {
 		Renderer.deleteTexture (texture.getTextureID ());
-		freeTextureIds.add (texture.getTextureID ());
 		if (texture.getFileName () != null) {
 			cachedImages.remove (texture.getFileName ());
 			cachedImages.put (texture.getFileName (), new ImageData (texture));
@@ -598,7 +552,7 @@ public final class UtilsGL {
 				if (image instanceof TextureData) {
 					texture = (TextureData) image;
 				} else {
-					int textureID = getFreeTextureID ();
+					int textureID = Renderer.createTexture ();
 					texture = new TextureData (image, textureID);
 					texture.clearPixels ();
 					cachedImages.put (imageFile, texture);
@@ -610,11 +564,6 @@ public final class UtilsGL {
 		}
 
 		return null; // can't load
-	}
-
-
-	private static int getFreeTextureID () {
-		return !freeTextureIds.isEmpty () ? freeTextureIds.poll () : maxTextureId++;
 	}
 
 
@@ -636,7 +585,7 @@ public final class UtilsGL {
 	 * @return
 	 */
 	public static TextureData loadTexture (ImageData image) {
-		int textureID = getFreeTextureID ();
+		int textureID = Renderer.createTexture ();
 		TextureData texture = new TextureData (image, textureID);
 		loadTexture (texture, textureID);
 
@@ -725,10 +674,6 @@ public final class UtilsGL {
 	// cachedImages.clear ();
 	// }
 	// clearCachedAlphas ();
-	// maxTextureId = 1;
-	// if (freeTextureIds != null) {
-	// freeTextureIds.clear ();
-	// }
 	// }
 
 	public static void clearCachedAlphas () {
@@ -902,7 +847,7 @@ public final class UtilsGL {
 			fBlue = 0.05f;
 		}
 
-		begin (iTexture, Renderer.Tint.ADD);
+		Renderer.begin (iTexture, Renderer.Tint.ADD);
 
 		if (cell.isLight ()) {
 			if (transparency) {
@@ -951,7 +896,7 @@ public final class UtilsGL {
 			fBlue = 0.1f;
 		}
 
-		begin (iTexture, Renderer.Tint.ADD);
+		Renderer.begin (iTexture, Renderer.Tint.ADD);
 
 		if (cell.isLight ()) {
 			if (transparency) {
@@ -1015,7 +960,7 @@ public final class UtilsGL {
 			fBlue = 0;
 		}
 
-		begin (iTexture, Renderer.Tint.ADD);
+		Renderer.begin (iTexture, Renderer.Tint.ADD);
 
 		if (cell.isLight ()) {
 			if (transparency) {
@@ -1036,7 +981,4 @@ public final class UtilsGL {
 	}
 
 
-	public static void destroy () {
-		Window.close ();
-	}
 }

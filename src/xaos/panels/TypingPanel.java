@@ -128,7 +128,6 @@ public class TypingPanel {
         if (hasConfirmButton()) {
             drawCentered(Messages.getString("TypingPanel.2"), getConfirmButton()); //$NON-NLS-1$
         }
-        UtilsGL.end();
     }
 
     private static void renderButton(Rectangle button, boolean hovered) {

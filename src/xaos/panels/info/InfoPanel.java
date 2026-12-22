@@ -72,7 +72,6 @@ public class InfoPanel {
 
         // Rectángulo negro
         UtilsGL.drawTexture(getX(), getY(), getX() + getWidth(), getY() + getHeight(), UIPanel.BLACK_TILE.getTileSetTexX0(), UIPanel.BLACK_TILE.getTileSetTexY0(), UIPanel.BLACK_TILE.getTileSetTexX1(), UIPanel.BLACK_TILE.getTileSetTexY1());
-        UtilsGL.end();
     }
 
     public void mousePressed(int x, int y) {

@@ -99,7 +99,6 @@ public final class MissionPanel extends InfoPanel {
                 UtilsGL.drawString(alText.get(i), getX() + UtilFont.MAX_WIDTH / 2, getY() + UtilFont.MAX_HEIGHT / 2 + (i * (UtilFont.MAX_HEIGHT + UtilFont.MAX_HEIGHT / 2)), alColor.get(i));
             }
         }
-        UtilsGL.end();
     }
 */
 }
