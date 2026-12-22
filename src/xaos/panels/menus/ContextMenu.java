@@ -2,6 +2,7 @@ package xaos.panels.menus;
 
 import xaos.panels.MainPanel;
 import xaos.utils.UtilFont;
+import xaos.utils.Utils;
 import xaos.utils.UtilsGL;
 
 public class ContextMenu {
@@ -81,8 +82,9 @@ public class ContextMenu {
             // Modificamos alto y ancho
             int iMaxWidth = 1, iWidth;
             for (int i = 0; i < smartMenu.getItems().size(); i++) {
-                if (smartMenu.getItems().get(i).getName() != null) {
-                    iWidth = UtilFont.getWidth(smartMenu.getItems().get(i).getName());
+                SmartMenu item = smartMenu.getItems().get(i);
+                if (item.getName() != null) {
+                    iWidth = UtilFont.getWidth(item.isDynamic() ? Utils.getDynamicString(item.getName()) : item.getName());
                     if (iMaxWidth < iWidth) {
                         iMaxWidth = iWidth;
                     }

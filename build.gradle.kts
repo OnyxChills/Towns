@@ -38,10 +38,17 @@ application {
 }
 
 // The game reads its data from the working folder, so it runs from a copy
-val gameFolder by tasks.registering(Copy::class) {
+// The game files in this repository. Original art, font and sound stay out, also
+// when somebody has put them in "src".
+val gameFiles = copySpec {
     from("src") {
         include("*.ini", "data/**")
+        exclude("data/graphics/**", "data/audio/**", "data/fonts/**")
     }
+}
+
+val gameFolder by tasks.registering(Copy::class) {
+    with(gameFiles)
     into(layout.buildDirectory.dir("game"))
 }
 
@@ -100,7 +107,8 @@ tasks.register<Zip>("windowsZip") {
         into("natives") {
             from({ windowsNatives.map { zipTree(it) } }) { include("*64.dll") }
         }
-        into("game") { from(gameFolder) }
+        // Not build/game: once the game has run, that holds the original art.
+        into("game") { with(gameFiles) }
         into("runtime") { from(windowsRuntime) }
     }
 }

@@ -3,7 +3,6 @@ package xaos.panels;
 import java.awt.Point;
 import java.util.ArrayList;
 
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import xaos.TownsProperties;
 
@@ -202,7 +201,7 @@ public final class MainPanel {
 
 		int iBaseXGeneral = (-xView) * (Tile.TERRAIN_ICON_WIDTH / 2) + ((-yView) * Tile.TERRAIN_ICON_WIDTH / 2) + xCentro;
 		int iBaseYGeneral = (-yView) * (Tile.TERRAIN_ICON_HEIGHT / 2) - ((-xView) * Tile.TERRAIN_ICON_HEIGHT / 2) + yCentro;
-		Point pointMouse = new Point (Mouse.getX (), renderHeight - Mouse.getY () - 1);
+		Point pointMouse = new Point (UtilsGL.getMouseX (), UtilsGL.getMouseY ());
 		Point3D pointTileMouse = getTileMouse (pointMouse.x, pointMouse.y, xView, yView, zView);
 		boolean bMouseInMainArea = Game.getPanelUI ().isMouseOnAPanel (pointMouse.x, pointMouse.y) == UIPanel.MOUSE_NONE;
 
