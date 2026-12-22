@@ -121,6 +121,9 @@ public final class World implements Externalizable {
 	public static final int TIME_MODIFIER_MONTH = 30 * TIME_MODIFIER_DAY;
 	public static final int TIME_MODIFIER_YEAR = 12 * TIME_MODIFIER_MONTH;
 
+	/** The points that bring a single level 1 enemy */
+	private static final int MIN_SIEGE_POINTS = 2;
+
 	public static Cell[][][] cells;
 	private static ArrayList<Integer> citizenIDs = new ArrayList<Integer> ();
 	private CitizenGroups citizenGroups = new CitizenGroups ();
@@ -2648,30 +2651,7 @@ public final class World implements Externalizable {
 			int iSiegePoints = calculateSiegePoints ();
 
 			// Miramos el tipo de siege, normal o pequeña
-			if (iSiegeRandom > 1) {
-				// Pequeña
-				iSiegePoints = (int) Math.sqrt (iSiegePoints);
-			}
-
-			if (iSiegePoints < 1) {
-				return;
-			}
-
-			// Siege !!
-			// Veamos cuantos bichos vienen de cada nivel
-			int iAux = iSiegePoints / 2;
-			int iCurrentLevel = 1;
-			int iNumEnemies;
-			while (iAux > iCurrentLevel) {
-				iNumEnemies = iAux / iCurrentLevel;
-				if (iNumEnemies > 0) {
-					alNumEnemies.add (Integer.valueOf (iNumEnemies));
-				}
-
-				iSiegePoints -= iAux;
-				iCurrentLevel++;
-				iAux = iSiegePoints / 2;
-			}
+			alNumEnemies = calculateSiegeEnemies (iSiegePoints, iSiegeRandom > 1);
 
 			if (alNumEnemies.size () == 0) {
 				return;
@@ -2783,31 +2763,7 @@ public final class World implements Externalizable {
 		int iSiegePoints = calculateSiegePoints ();
 
 		// Miramos el tipo de siege, normal o pequeña
-		if (iSiegeRandom > 1) {
-			// Pequeña
-			iSiegePoints = (int) Math.sqrt (iSiegePoints);
-		}
-
-		if (iSiegePoints < 1) {
-			return;
-		}
-
-		// Siege !!
-		// Veamos cuantos bichos vienen de cada nivel
-		ArrayList<Integer> alNumEnemies = new ArrayList<Integer> ();
-		int iAux = iSiegePoints / 2;
-		int iCurrentLevel = 1;
-		int iNumEnemies;
-		while (iAux >= iCurrentLevel) {
-			iNumEnemies = iAux / iCurrentLevel;
-			if (iNumEnemies > 0) {
-				alNumEnemies.add (Integer.valueOf (iNumEnemies));
-			}
-
-			iSiegePoints -= iAux;
-			iCurrentLevel++;
-			iAux = iSiegePoints / 2;
-		}
+		ArrayList<Integer> alNumEnemies = calculateSiegeEnemies (iSiegePoints, iSiegeRandom > 1);
 
 		if (alNumEnemies.size () == 0) {
 			return;
@@ -2880,6 +2836,33 @@ public final class World implements Externalizable {
 				Game.pause (true);
 			}
 		}
+	}
+
+
+	/**
+	 * Spreads the points of a siege over the enemy levels: half of them on level 1, half of the rest on level 2, and so on. An enemy costs its level.
+	 *
+	 * @param iSiegePoints
+	 * @param bSmall Small and robbery sieges are much weaker, but never empty when a normal one would bring enemies
+	 * @return number of enemies of each level, starting at level 1. Empty if there are not enough points
+	 */
+	static ArrayList<Integer> calculateSiegeEnemies (int iSiegePoints, boolean bSmall) {
+		int iPoints = iSiegePoints;
+		if (bSmall) {
+			iPoints = Math.max ((int) Math.sqrt (iSiegePoints), Math.min (iSiegePoints, MIN_SIEGE_POINTS));
+		}
+
+		ArrayList<Integer> alNumEnemies = new ArrayList<Integer> ();
+		int iLevel = 1;
+		int iLevelPoints = iPoints / 2;
+		while (iLevelPoints >= iLevel) {
+			alNumEnemies.add (Integer.valueOf (iLevelPoints / iLevel));
+			iPoints -= iLevelPoints;
+			iLevel++;
+			iLevelPoints = iPoints / 2;
+		}
+
+		return alNumEnemies;
 	}
 
 
