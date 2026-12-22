@@ -41,8 +41,6 @@ public final class MainMenuPanel implements Runnable {
     private int renderY;
     private int renderWidth;
     private int renderHeight;
-    private int xMenu;
-    private int yMenu;
 
     private int imageLoadingWidth;
     private int imageLoadingHeight;
@@ -134,7 +132,7 @@ public final class MainMenuPanel implements Runnable {
 
         SmartMenu menuAux;
         menu = new ContextMenu();
-        menu.setHeight(MainFrame.MIN_HEIGHT - UtilFont.MAX_HEIGHT * 8);
+        menu.setTop(getMenuTop());
         Color textColor = Color.WHITE;
         Color creditsColor = Color.YELLOW;
         ColorGL borderColor = new ColorGL(Color.BLACK);
@@ -253,12 +251,10 @@ public final class MainMenuPanel implements Runnable {
 //            menuTutorial.addItem(menuAux);
 
             mainMenu.addItem(menuTutorial);
-            mainMenu.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
             mainMenu.addItem(menuCampaign);
         }
 
         // 2 Blanks
-        mainMenu.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
 
         // Load game
         // Si no hay saves no creamos este menu
@@ -350,7 +346,6 @@ public final class MainMenuPanel implements Runnable {
         mainMenu.addItem(smMods);
 
         // Blank
-        mainMenu.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
 
         // Servers
 		SmartMenu smServers = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.71"), mainMenu, null, null, null, null, textColor); //$NON-NLS-1$
@@ -630,16 +625,11 @@ public final class MainMenuPanel implements Runnable {
         }
 
         menuOptions.addItem(menuOptionsGraphics);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsAudio);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsGame);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsPerformance);
-        menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuOptions.addItem(menuOptionsControls);
         if (menuOptionsLanguage != null) {
-            menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
             menuOptions.addItem(menuOptionsLanguage);
         }
         menuOptions.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
@@ -654,7 +644,6 @@ public final class MainMenuPanel implements Runnable {
         mainMenu.addItem(menuOptions);
 
         // Blank
-        mainMenu.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
 
         // Credits
         SmartMenu smCredits = new SmartMenu(SmartMenu.TYPE_MENU, Messages.getString("MainMenuPanel.34"), mainMenu, null, null, null, null, textColor); //$NON-NLS-1$
@@ -721,9 +710,13 @@ public final class MainMenuPanel implements Runnable {
         mainMenu.addItem(menuAux);
 
         menu.setSmartMenu(mainMenu);
+    }
 
-        menu.setX(xMenu);
-        menu.setY(yMenu);
+    /**
+     * The menu goes below the logo, which ends just above the middle
+     */
+    private int getMenuTop() {
+        return (renderHeight - renderY) / 2 + 10;
     }
 
     public SmartMenu createKeyboardMenu(int iFN, Color textColor, ColorGL borderColor) {
@@ -936,7 +929,7 @@ public final class MainMenuPanel implements Runnable {
                         }
                     }
                 } else if (!loadingGame) {
-                    menu.mousePressed(x - xMenu, y - yMenu);
+                    menu.mousePressed(x - menu.getX(), y - menu.getY());
                 }
             }
         }
@@ -1000,6 +993,8 @@ public final class MainMenuPanel implements Runnable {
 
                 setSettingNewServer(false);
             }
+        } else if (iKey == Keyboard.KEY_ESCAPE && startingGame <= 0 && !loadingGame && menu.getSmartMenu().getParent() != null) {
+            menu.setSmartMenu(menu.getSmartMenu().getParent());
         }
     }
 
@@ -1043,13 +1038,9 @@ public final class MainMenuPanel implements Runnable {
         this.renderY = renderY;
         this.renderWidth = renderWidth;
         this.renderHeight = renderHeight;
-        this.xMenu = 20;
-        this.yMenu = 20;
 
         if (menu != null) {
-            menu.setHeight(MainFrame.MIN_HEIGHT - UtilFont.MAX_HEIGHT * 8);
-            menu.setX(xMenu);
-            menu.setY(yMenu);
+            menu.setTop(getMenuTop());
             menu.resize();
         }
     }

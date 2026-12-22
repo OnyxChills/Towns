@@ -49,6 +49,7 @@ import xaos.tiles.terrain.special.Water;
 import xaos.utils.ColorGL;
 import xaos.utils.Log;
 import xaos.utils.Messages;
+import xaos.utils.PanelStyle;
 import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
 import xaos.utils.UtilFont;
@@ -2283,26 +2284,19 @@ public final class MainPanel {
 			int iHeight = alMessages.size () * (UtilFont.MAX_HEIGHT + 5) - 5;
 
 			// Miramos si cabe
-			if ((iX + iWidth) >= (renderWidth)) {
-				iX = iX - iWidth - SEPARADOR;
-				if (iX < 0) {
-					iX = 0;
-				}
+			if ((iX + iWidth + PanelStyle.TOOLTIP_PADDING_X) >= renderWidth) {
+				iX = iX - iWidth - SEPARADOR - PanelStyle.TOOLTIP_PADDING_X;
 			}
-			if ((iY + iHeight) >= (renderHeight)) {
-				iY = iY - ((iY + iHeight) - (renderHeight));
-			}
+			iX = PanelStyle.keepInside (iX, iWidth, PanelStyle.TOOLTIP_PADDING_X, renderWidth);
+			iY = PanelStyle.keepInside (iY, iHeight, PanelStyle.TOOLTIP_PADDING_Y, renderHeight);
 
-			GL11.glColor4f (1, 1, 1, 1);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, UIPanel.tileTooltipBackground.getTextureID ());
-			UtilsGL.glBegin (GL11.GL_QUADS);
-			UtilsGL.drawTexture (iX, iY, iX + iWidth, iY + iHeight, UIPanel.tileTooltipBackground.getTileSetTexX0 (), UIPanel.tileTooltipBackground.getTileSetTexY0 (), UIPanel.tileTooltipBackground.getTileSetTexX1 (), UIPanel.tileTooltipBackground.getTileSetTexY1 ());
-			UtilsGL.glEnd ();
+			PanelStyle.renderTooltipPanel (iX, iY, iWidth, iHeight);
 			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
+			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
 			UtilsGL.glBegin (GL11.GL_QUADS);
 
 			for (int i = 0; i < alMessages.size (); i++) {
-				UtilsGL.drawString (alMessages.get (i), iX, iY + (i * (UtilFont.MAX_HEIGHT + 5)), alColor.get (i));
+				UtilsGL.drawString (alMessages.get (i), iX, iY + (i * (UtilFont.MAX_HEIGHT + 5)), PanelStyle.soften (alColor.get (i)));
 			}
 
 			UtilsGL.glEnd ();

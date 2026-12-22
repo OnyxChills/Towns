@@ -46,6 +46,7 @@ import xaos.tiles.entities.living.heroes.Hero;
 import xaos.utils.ColorGL;
 import xaos.utils.Log;
 import xaos.utils.Messages;
+import xaos.utils.PanelStyle;
 import xaos.utils.Point3D;
 import xaos.utils.UtilFont;
 import xaos.utils.UtilsAL;
@@ -5019,11 +5020,12 @@ public final class UIPanel {
 
 					// Renderizamos
 					// Fondo
+					tooltipX = PanelStyle.keepInside (tooltipX, tooltipWidth, PanelStyle.TOOLTIP_PADDING_X, renderWidth);
+					tooltipY += PanelStyle.TOOLTIP_PADDING_Y;
+					PanelStyle.renderTooltipPanel (tooltipX, tooltipY, tooltipWidth, tooltipHeight);
 					int iCurrentTexture = UIPanel.tileTooltipBackground.getTextureID ();
-					GL11.glColor4f (1, 1, 1, 1);
-					GL11.glBindTexture (GL11.GL_TEXTURE_2D, UIPanel.tileTooltipBackground.getTextureID ());
+					GL11.glBindTexture (GL11.GL_TEXTURE_2D, iCurrentTexture);
 					UtilsGL.glBegin (GL11.GL_QUADS);
-					UtilsGL.drawTexture (tooltipX, tooltipY - 4, tooltipX + tooltipWidth + 8, tooltipY + tooltipHeight + 4, UIPanel.tileTooltipBackground.getTileSetTexX0 (), UIPanel.tileTooltipBackground.getTileSetTexY0 (), UIPanel.tileTooltipBackground.getTileSetTexX1 (), UIPanel.tileTooltipBackground.getTileSetTexY1 ());
 
 					// Iconos
 					int iCurrentHeight = tooltipY + UtilFont.MAX_HEIGHT + 2;
@@ -5047,7 +5049,7 @@ public final class UIPanel {
 					GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
 					UtilsGL.glBegin (GL11.GL_QUADS);
 					iCurrentHeight = tooltipY;
-					UtilsGL.drawString (tooltip, tooltipX, iCurrentHeight);
+					UtilsGL.drawString (tooltip, tooltipX, iCurrentHeight, PanelStyle.COLOR_TITLE);
 					iCurrentHeight += UtilFont.MAX_HEIGHT + 2;
 
 					for (int i = 0; i < alEvents.size (); i++) {
@@ -5056,10 +5058,10 @@ public final class UIPanel {
 						if (emi != null) {
 							// Alto
 							if (emi.getIcon () != null) {
-								UtilsGL.drawString (emi.getName (), tooltipX + emi.getIcon ().getTileWidth () + 4, iCurrentHeight + emi.getIcon ().getTileHeight () / 2 - UtilFont.MAX_HEIGHT / 2);
+								UtilsGL.drawString (emi.getName (), tooltipX + emi.getIcon ().getTileWidth () + 4, iCurrentHeight + emi.getIcon ().getTileHeight () / 2 - UtilFont.MAX_HEIGHT / 2, PanelStyle.COLOR_TEXT);
 								iCurrentHeight += emi.getIcon ().getTileHeight () + 2;
 							} else {
-								UtilsGL.drawString (emi.getName (), tooltipX, iCurrentHeight);
+								UtilsGL.drawString (emi.getName (), tooltipX, iCurrentHeight, PanelStyle.COLOR_TEXT);
 								iCurrentHeight += UtilFont.MAX_HEIGHT + 2;
 							}
 						}

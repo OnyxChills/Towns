@@ -579,6 +579,7 @@ public final class UtilsGL {
 	 * Fills a rectangle with one color, without any texture
 	 */
 	public static void fillRect (int x0, int y0, int x1, int y1, ColorGL color, float opacity) {
+		glEnd ();
 		GL11.glDisable (GL11.GL_TEXTURE_2D);
 		GL11.glColor4f (color.r, color.g, color.b, opacity);
 		GL11.glBegin (GL11.GL_QUADS);
@@ -596,27 +597,14 @@ public final class UtilsGL {
 		if (tooltip != null) {
 			int tooltipWidth = UtilFont.getWidth (tooltip);
 			int tooltipHeight = UtilFont.MAX_HEIGHT;
+			tooltipX = PanelStyle.keepInside (tooltipX, tooltipWidth, PanelStyle.TOOLTIP_PADDING_X, renderWidth);
+			tooltipY = PanelStyle.keepInside (tooltipY, tooltipHeight, PanelStyle.TOOLTIP_PADDING_Y, renderHeight);
 
-			if (tooltipX < 0) {
-				tooltipX = 0;
-			} else if (tooltipY + tooltipHeight + 1 > renderHeight) {
-				tooltipY -= ((tooltipY + tooltipHeight + 1) - renderHeight);
-			}
-			if (tooltipY < 0) {
-				tooltipY = 0;
-			} else if (tooltipX + tooltipWidth + 1 > renderWidth) {
-				tooltipX -= ((tooltipX + tooltipWidth + 1) - renderWidth);
-			}
-
-			// Textures
-			GL11.glColor4f (1, 1, 1, 1);
-			GL11.glBindTexture (GL11.GL_TEXTURE_2D, UIPanel.tileTooltipBackground.getTextureID ());
-			glBegin (GL11.GL_QUADS);
-			UtilsGL.drawTexture (tooltipX, tooltipY, tooltipX + tooltipWidth, tooltipY + tooltipHeight, UIPanel.tileTooltipBackground.getTileSetTexX0 (), UIPanel.tileTooltipBackground.getTileSetTexY0 (), UIPanel.tileTooltipBackground.getTileSetTexX1 (), UIPanel.tileTooltipBackground.getTileSetTexY1 ());
-			glEnd ();
+			PanelStyle.renderTooltipPanel (tooltipX, tooltipY, tooltipWidth, tooltipHeight);
 			GL11.glBindTexture (GL11.GL_TEXTURE_2D, Game.TEXTURE_FONT_ID);
+			GL11.glTexEnvf (GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
 			glBegin (GL11.GL_QUADS);
-			UtilsGL.drawString (tooltip, tooltipX, tooltipY);
+			UtilsGL.drawString (tooltip, tooltipX, tooltipY, PanelStyle.COLOR_TEXT);
 			glEnd ();
 		}
 	}
