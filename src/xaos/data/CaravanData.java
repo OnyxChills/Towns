@@ -11,9 +11,9 @@ import xaos.caravans.CaravanManager;
 import xaos.caravans.CaravanManagerItem;
 import xaos.caravans.PricesManager;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
-import xaos.panels.MessagesPanel;
-import xaos.panels.UIPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.tasks.HotPoint;
 import xaos.tasks.Task;
@@ -94,7 +94,7 @@ public class CaravanData implements Externalizable {
                 if (!Game.isPaused() && Game.isCaravanPause()) {
                     sCaravanMessage = sCaravanMessage + " " + Messages.getString("World.22"); //$NON-NLS-1$ //$NON-NLS-2$
                 }
-                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, sCaravanMessage, ColorGL.ORANGE, le.getCoordinates(), le.getID());
+                GameEvents.message(MessageType.ANNOUNCEMENT, sCaravanMessage, ColorGL.ORANGE, le.getCoordinates(), le.getID());
 
                 if (!Game.isPaused() && Game.isCaravanPause()) {
                     Game.pause(false);
@@ -103,7 +103,7 @@ public class CaravanData implements Externalizable {
         } else if (status == STATUS_LEAVING) {
             LivingEntity le = World.getLivingEntityByID(getLivingId());
             if (le != null) {
-                MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, Messages.getString("CaravanData.1"), ColorGL.ORANGE, le.getCoordinates(), le.getID()); //$NON-NLS-1$
+                GameEvents.message(MessageType.ANNOUNCEMENT, Messages.getString("CaravanData.1"), ColorGL.ORANGE, le.getCoordinates(), le.getID()); //$NON-NLS-1$
             }
         }
     }
@@ -150,7 +150,7 @@ public class CaravanData implements Externalizable {
                                 if (zone != null && cmi != null && cmi.getZone() != null && zone.getIniHeader().equals(cmi.getZone())) {
                                     setStatus(STATUS_IN_PLACE);
                                     setTurnsToLeave(World.TIME_MODIFIER_DAY * 2);
-                                    UIPanel.createTradePanelContent(this);
+                                    GameEvents.caravanChanged(this);
                                 }
                             } else {
                                 // No está en una zona y no tiene path. A buscar zona o a pirarse
@@ -371,7 +371,7 @@ public class CaravanData implements Externalizable {
                         if (p3dInfo.y <= 0) {
                             // Se borra de la lista
                             getMenuCaravanToBuy().getItems().remove(iIndexItem);
-                            UIPanel.createTradePanelContent(this);
+                            GameEvents.caravanChanged(this);
                         } else {
                             smItem.setDirectCoordinates(p3dInfo);
                             smItem.setParameter2("x" + p3dInfo.y); //$NON-NLS-1$
@@ -436,7 +436,7 @@ public class CaravanData implements Externalizable {
             p3dInfo.y = p3dInfo.y - 1;
             if (p3dInfo.y <= 0) {
                 getMenuTownToSell().getItems().remove(iIndexItem);
-                UIPanel.createTradePanelContent(this);
+                GameEvents.caravanChanged(this);
             } else {
                 getMenuTownToSell().getItems().get(iIndexItem).setDirectCoordinates(p3dInfo);
                 getMenuTownToSell().getItems().get(iIndexItem).setParameter2("x" + p3dInfo.y); //$NON-NLS-1$

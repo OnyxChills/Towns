@@ -18,9 +18,10 @@ import xaos.data.HeroPrerequisite;
 import xaos.data.SoldierGroupData;
 import xaos.data.SoldierGroups;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
 import xaos.panels.MainPanel;
-import xaos.panels.MessagesPanel;
 import xaos.platform.Input;
 import xaos.stockpiles.Stockpile;
 import xaos.tiles.Cell;
@@ -1336,9 +1337,9 @@ public final class Task implements Externalizable {
                                 buildings.get(iBuildingCercano).addItem(item);
                             } else {
                                 if (imi.getBuilding() != null) {
-                                    MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, Messages.getString("Task.21") + imi.getName() + Messages.getString("Task.22") + BuildingManager.getItem(imi.getBuilding()).getName() + "]", ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+                                    GameEvents.message(MessageType.ANNOUNCEMENT, Messages.getString("Task.21") + imi.getName() + Messages.getString("Task.22") + BuildingManager.getItem(imi.getBuilding()).getName() + "]", ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
                                 } else {
-                                    MessagesPanel.addMessage(MessagesPanel.TYPE_ANNOUNCEMENT, Messages.getString("Task.19") + imi.getName() + Messages.getString("Task.32"), ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$
+                                    GameEvents.message(MessageType.ANNOUNCEMENT, Messages.getString("Task.19") + imi.getName() + Messages.getString("Task.32"), ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$
                                 }
                             }
                         }

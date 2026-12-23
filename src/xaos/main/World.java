@@ -33,10 +33,9 @@ import xaos.events.EventManagerItem;
 import xaos.generator.ItemGenerator;
 import xaos.generator.LivingEntityGenerator;
 import xaos.generator.MapGenerator;
+import xaos.main.GameView.MessageType;
 import xaos.panels.CommandPanel;
 import xaos.panels.MainPanel;
-import xaos.panels.MessagesPanel;
-import xaos.panels.MiniMapPanel;
 import xaos.panels.UIPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.platform.Keys;
@@ -83,7 +82,6 @@ import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
 import xaos.utils.UtilFont;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.utils.UtilsGL;
 import xaos.utils.UtilsIniHeaders;
 import xaos.utils.UtilsKeyboard;
@@ -362,7 +360,7 @@ public final class World implements Externalizable {
 		setRestrictExploringLevel (MAP_DEPTH - 1);
 
 		// Mensajes
-		MessagesPanel.initialize ();
+		GameEvents.worldCreated ();
 
 		// Evaporation
 		Point3DShort p3ds;
@@ -1040,7 +1038,7 @@ public final class World implements Externalizable {
 
 		// Miramos si hay que hacer sonar un fichero de audio
 		if (emi.getFxBeforeCooldown () != null) {
-			UtilsAL.play (emi.getFxBeforeCooldown ());
+			GameEvents.sound (emi.getFxBeforeCooldown ());
 		}
 
 		return true;
@@ -1069,7 +1067,7 @@ public final class World implements Externalizable {
 
 					// Miramos si hay que hacer sonar un fichero de audio
 					if (emi.getFxFinish () != null) {
-						UtilsAL.play (emi.getFxFinish ());
+						GameEvents.sound (emi.getFxFinish ());
 					}
 				}
 
@@ -1645,10 +1643,7 @@ public final class World implements Externalizable {
 			if (Game.getCurrentState () == Game.STATE_CREATING_TASK) {
 				Game.deleteCurrentTask ();
 			}
-			UtilsAL.stopMusic ();
-			UtilsAL.stopFX ();
-			UtilsAL.play (UtilsAL.SOURCE_MUSIC_MAINMENU);
-			Game.exitToMainMenu ();
+			CommandPanel.executeCommand (CommandPanel.COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null, null, null, null, 0);
 			return;
 		}
 
@@ -1664,7 +1659,7 @@ public final class World implements Externalizable {
 				currentAutosaveDays++;
 				if ((currentAutosaveDays % iSave) == 0) {
 					String sText = Messages.getString ("World.18"); //$NON-NLS-1$
-					MessagesPanel.addMessage (MessagesPanel.TYPE_SYSTEM, sText, ColorGL.YELLOW);
+					GameEvents.message (MessageType.SYSTEM, sText, ColorGL.YELLOW);
 
 					// Text on top
 					// Para que no parezca que el juego se lagea
@@ -2015,16 +2010,16 @@ public final class World implements Externalizable {
 					}
 
 					if (iImmigrantsOK > 0) {
-						MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, Messages.getString ("World.1") + " (" + iImmigrantsOK + ")", ColorGL.GREEN); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+						GameEvents.message (MessageType.ANNOUNCEMENT, Messages.getString ("World.1") + " (" + iImmigrantsOK + ")", ColorGL.GREEN); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
 						// Audio
-						UtilsAL.play ("fxnewimmigrants"); //$NON-NLS-1$
+						GameEvents.sound (GameEvents.SOUND_NEW_IMMIGRANTS);
 
 						// Tutorial flow?
 						Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_POPULATION, (getNumCitizens () + getNumSoldiers ()), null);
 					}
 					if (iImmigrantsNotOK > 0) {
-						MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, Messages.getString ("World.2") + " (" + iImmigrantsNotOK + ")", ColorGL.RED); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+						GameEvents.message (MessageType.ANNOUNCEMENT, Messages.getString ("World.2") + " (" + iImmigrantsNotOK + ")", ColorGL.RED); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 					}
 				}
 			}
@@ -2159,7 +2154,7 @@ public final class World implements Externalizable {
 				hero = (Hero) World.getLivingEntityByID (iID);
 				if (hero != null) {
 					// Un héroe que se pira
-					MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, hero.getCitizenData ().getFullName () + Messages.getString ("World.17"), ColorGL.ORANGE, hero.getCoordinates (), hero.getID ()); //$NON-NLS-1$
+					GameEvents.message (MessageType.HEROES, hero.getCitizenData ().getFullName () + Messages.getString ("World.17"), ColorGL.ORANGE, hero.getCoordinates (), hero.getID ()); //$NON-NLS-1$
 
 					hero.startLeaving ();
 				}
@@ -2387,7 +2382,7 @@ public final class World implements Externalizable {
 						if (hero != null) {
 							hero.getHeroData ().setStartingPoint (Point3DShort.getPoolInstance (p3dArrival));
 
-							MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, hero.getCitizenData ().getFullName () + Messages.getString ("World.15"), ColorGL.GREEN, p3dArrival, hero.getID ()); //$NON-NLS-1$
+							GameEvents.message (MessageType.HEROES, hero.getCitizenData ().getFullName () + Messages.getString ("World.15"), ColorGL.GREEN, p3dArrival, hero.getID ()); //$NON-NLS-1$
 							if (iZoneID != -1) {
 								ZoneHeroRoom.assignZone (hero, iZoneID);
 							}
@@ -2395,12 +2390,12 @@ public final class World implements Externalizable {
 							hero.setDestination (p3dDestinationPoint);
 
 							// Audio
-							UtilsAL.play ("fxnewhero"); //$NON-NLS-1$
+							GameEvents.sound (GameEvents.SOUND_NEW_HERO);
 						} else {
-							MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, Messages.getString ("World.16"), ColorGL.RED); //$NON-NLS-1$
+							GameEvents.message (MessageType.HEROES, Messages.getString ("World.16"), ColorGL.RED); //$NON-NLS-1$
 						}
 					} else {
-						MessagesPanel.addMessage (MessagesPanel.TYPE_HEROES, Messages.getString ("World.16"), ColorGL.RED); //$NON-NLS-1$
+						GameEvents.message (MessageType.HEROES, Messages.getString ("World.16"), ColorGL.RED); //$NON-NLS-1$
 					}
 				}
 			}
@@ -2579,14 +2574,14 @@ public final class World implements Externalizable {
 		if (Game.isCaravanPause ()) {
 			sCaravanMessage = sCaravanMessage + " " + Messages.getString ("World.22"); //$NON-NLS-1$ //$NON-NLS-2$
 		}
-		MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, sCaravanMessage, ColorGL.ORANGE, p3dCome, leCaravan.getID ());
+		GameEvents.message (MessageType.ANNOUNCEMENT, sCaravanMessage, ColorGL.ORANGE, p3dCome, leCaravan.getID ());
 
 		if (Game.isCaravanPause ()) {
 			Game.pause (false);
 		}
 
 		// Audio
-		UtilsAL.play ("fxcaravan"); //$NON-NLS-1$
+		GameEvents.sound (GameEvents.SOUND_CARAVAN);
 	}
 
 
@@ -2739,7 +2734,7 @@ public final class World implements Externalizable {
 			if (Game.isSiegePause ()) {
 				sSiegeMessage = sSiegeMessage + " " + Messages.getString ("World.22"); //$NON-NLS-1$ //$NON-NLS-2$
 			}
-			MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, sSiegeMessage, ColorGL.RED, p3dSpawnPoint);
+			GameEvents.message (MessageType.ANNOUNCEMENT, sSiegeMessage, ColorGL.RED, p3dSpawnPoint);
 			if (Game.isSiegePause ()) {
 				Game.pause (true);
 			}
@@ -2810,7 +2805,7 @@ public final class World implements Externalizable {
 			if (Game.isSiegePause ()) {
 				sSiegeMessage = sSiegeMessage + " " + Messages.getString ("World.22"); //$NON-NLS-1$ //$NON-NLS-2$
 			}
-			MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, sSiegeMessage, ColorGL.RED, p3dSpawnPoint);
+			GameEvents.message (MessageType.ANNOUNCEMENT, sSiegeMessage, ColorGL.RED, p3dSpawnPoint);
 			if (Game.isSiegePause ()) {
 				Game.pause (true);
 			}
@@ -3211,7 +3206,7 @@ public final class World implements Externalizable {
 	// gd.setHoursLastEvent (0);
 	// gd.setHidden (false);
 	// gd.setStatus (iAfterStatus);
-	//									MessagesPanel.addMessage (MessagesPanel.TYPE_ANNOUNCEMENT, gd.getFullName () + " " + Messages.getString("World.23") + " " + emi.getName (), ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	//									GameEvents.message (MessageType.ANNOUNCEMENT, gd.getFullName () + " " + Messages.getString("World.23") + " " + emi.getName (), ColorGL.ORANGE); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 	// }
 	// }
 	// }
@@ -3616,7 +3611,7 @@ public final class World implements Externalizable {
 		}
 
 		// Minimapa
-		MiniMapPanel.setMinimapReload (p3dDestination.z);
+		GameEvents.levelChanged (p3dDestination.z);
 
 		if (!bMovedFromFluidToFluid) {
 			// Borramos cosas

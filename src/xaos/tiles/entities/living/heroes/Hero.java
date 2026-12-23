@@ -17,8 +17,9 @@ import xaos.effects.EffectManager;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.World;
-import xaos.panels.MessagesPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.skills.SkillEffectItem;
 import xaos.skills.SkillManager;
@@ -39,7 +40,6 @@ import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3DShort;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.zones.Zone;
 import xaos.zones.ZoneManager;
 import xaos.zones.ZoneManagerItem;
@@ -117,7 +117,7 @@ public class Hero extends LivingEntity implements Externalizable {
                     if (getCitizenData().getHungryEating() < -(2 * World.TIME_MODIFIER_HOUR)) { // 2 horas sin comida en el mundo, se pira
                         if (canChangeTask(false, false)) { // Falses pq comida y sleep ya están mirados arriba
                             getHeroData().getHeroTask().setTaskID(HeroTask.TASK_LEAVING);
-                            MessagesPanel.addMessage(MessagesPanel.TYPE_HEROES, getCitizenData().getFullName() + Messages.getString("Hero.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
+                            GameEvents.message(MessageType.HEROES, getCitizenData().getFullName() + Messages.getString("Hero.1"), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
                         }
                     }
                 } else {
@@ -555,7 +555,7 @@ public class Hero extends LivingEntity implements Externalizable {
 
                 getCitizenData().setHungryEating(getCitizenData().getHungryEating() + 1);
                 if ((getCitizenData().getHungryEating() % (World.TIME_MODIFIER_HOUR / 5)) == 0) {
-                    UtilsAL.play(UtilsAL.SOURCE_FX_EAT, getZ());
+                    GameEvents.sound(GameEvents.SOUND_EAT, getZ());
                 }
                 ItemManagerItem imi = ItemManager.getItem(getCarrying().getIniHeader());
                 int iEatTime = imi.getFoodEatTime();
@@ -591,7 +591,7 @@ public class Hero extends LivingEntity implements Externalizable {
             } else {
                 // No es comida, petamos el item (son así de bestias)
                 getCitizenData().getCarryingData().setCarrying(null);
-                MessagesPanel.addMessage(MessagesPanel.TYPE_HEROES, getCitizenData().getFullName() + Messages.getString("Hero.3") + imiCarrying.getName(), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
+                GameEvents.message(MessageType.HEROES, getCitizenData().getFullName() + Messages.getString("Hero.3") + imiCarrying.getName(), ColorGL.ORANGE, getCoordinates(), getID()); //$NON-NLS-1$
             }
         }
     }
@@ -802,7 +802,7 @@ public class Hero extends LivingEntity implements Externalizable {
 
                     if (alTargets != null) {
                         if (!bVerbosed) {
-                            MessagesPanel.addMessage(MessagesPanel.TYPE_HEROES, getCitizenData().getFullName() + Messages.getString("Hero.6") + smi.getName() + "]", ColorGL.WHITE, getCoordinates(), getID()); //$NON-NLS-1$ //$NON-NLS-2$
+                            GameEvents.message(MessageType.HEROES, getCitizenData().getFullName() + Messages.getString("Hero.6") + smi.getName() + "]", ColorGL.WHITE, getCoordinates(), getID()); //$NON-NLS-1$ //$NON-NLS-2$
                             bVerbosed = true;
                         }
                         for (int t = 0; t < alTargets.size(); t++) {
@@ -821,7 +821,7 @@ public class Hero extends LivingEntity implements Externalizable {
             ArrayList<LivingEntity> alTargets = getAllLivingsInRadius(getLivingEntityData().getLOSCurrent() * 2, true);
             LivingEntity le;
             if (alTargets.size() > 0) {
-                MessagesPanel.addMessage(MessagesPanel.TYPE_HEROES, getCitizenData().getFullName() + Messages.getString("Hero.6") + smi.getName() + "]", ColorGL.WHITE, getCoordinates()); //$NON-NLS-1$ //$NON-NLS-2$
+                GameEvents.message(MessageType.HEROES, getCitizenData().getFullName() + Messages.getString("Hero.6") + smi.getName() + "]", ColorGL.WHITE, getCoordinates()); //$NON-NLS-1$ //$NON-NLS-2$
 
                 for (int t = 0; t < alTargets.size(); t++) {
                     le = alTargets.get(t);
@@ -1051,7 +1051,7 @@ public class Hero extends LivingEntity implements Externalizable {
                 // Oh, oh, no hay salida
                 getHeroData().setHeroTask(new HeroTask(HeroTask.TASK_RAGE));
 
-                MessagesPanel.addMessage(MessagesPanel.TYPE_HEROES, getCitizenData().getFullName() + Messages.getString("Hero.2"), ColorGL.RED, getCoordinates(), getID()); //$NON-NLS-1$
+                GameEvents.message(MessageType.HEROES, getCitizenData().getFullName() + Messages.getString("Hero.2"), ColorGL.RED, getCoordinates(), getID()); //$NON-NLS-1$
             }
         }
     }

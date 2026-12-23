@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import xaos.data.Type;
 import xaos.data.Types;
 import xaos.main.Game;
+import xaos.main.GameEvents;
 import xaos.main.World;
 import xaos.panels.CommandPanel;
-import xaos.panels.MiniMapPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.tiles.Cell;
 import xaos.tiles.entities.Entity;
@@ -82,7 +82,7 @@ public class Stockpile implements Externalizable {
 
 		if (points.size () > 0) {
 			// Minimap reload
-			MiniMapPanel.setMinimapReload (points.get (0).z);
+			GameEvents.levelChanged (points.get (0).z);
 		}
 
 		for (int i = 0; i < points.size (); i++) {
@@ -99,7 +99,7 @@ public class Stockpile implements Externalizable {
 		getPoints ().add (p3d);
 
 		// Minimap reload
-		MiniMapPanel.setMinimapReload (p3d.z);
+		GameEvents.levelChanged (p3d.z);
 
 		if (World.getCell (p3d).getEntity () != null) {
 			setFilledPoints (getFilledPoints () + 1);
@@ -171,7 +171,7 @@ public class Stockpile implements Externalizable {
 					World.getCell (stockpile.getPoints ().get (j)).setStockPileID (0);
 
 					// Minimap reload
-					MiniMapPanel.setMinimapReload (stockpile.getPoints ().get (j).z);
+					GameEvents.levelChanged (stockpile.getPoints ().get (j).z);
 				}
 
 				// Eliminamos la stockpile
@@ -355,7 +355,7 @@ public class Stockpile implements Externalizable {
 			}
 
 			// Minimap reload
-			MiniMapPanel.setMinimapReload (p3d.z);
+			GameEvents.levelChanged (p3d.z);
 		}
 	}
 

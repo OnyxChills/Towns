@@ -40,6 +40,7 @@ import xaos.panels.MainPanel;
 import xaos.panels.MatsPanelData;
 import xaos.panels.MessagesPanel;
 import xaos.panels.MiniMapPanel;
+import xaos.panels.PanelsView;
 import xaos.panels.TypingPanel;
 import xaos.panels.UIPanel;
 import xaos.panels.menus.ContextMenu;
@@ -261,6 +262,7 @@ public final class Game implements Window.Content {
 		Cell.generateDepths ();
 
 		// Cargamos los paneles
+		GameEvents.setView (new PanelsView ());
 		panelMain = new MainPanel ();
 		MainPanel.setZoom (Towns.getProperty (MainProperties.MAP_ZOOM, 100));
 		panelUI = new UIPanel ();

@@ -11,8 +11,8 @@ import xaos.campaign.TutorialTrigger;
 import xaos.caravans.PricesManager;
 import xaos.data.BuryData;
 import xaos.main.Game;
+import xaos.main.GameEvents;
 import xaos.main.World;
-import xaos.panels.MiniMapPanel;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tiles.entities.Entity;
@@ -781,7 +781,7 @@ public class Cell implements Externalizable {
 				}
 			}
 
-			MiniMapPanel.setMinimapReload (getCoordinates ().z);
+			GameEvents.levelChanged (getCoordinates ().z);
 
 			// Exploring hotpoint
 			if (getAstarZoneID () != -1) {
@@ -884,7 +884,7 @@ public class Cell implements Externalizable {
 	public void setDiscoveredPregenerate (boolean discovered) {
 		// Si no estaba descubierta de antes, le decimos al minimapa que se actualice
 		if (discovered && !isDiscovered () && getCoordinates () != null) {
-			MiniMapPanel.setMinimapReload (getCoordinates ().z);
+			GameEvents.levelChanged (getCoordinates ().z);
 		}
 
 		if (discovered) {
@@ -2177,8 +2177,8 @@ public class Cell implements Externalizable {
                 }
             }
             // Minimap reload
-            MiniMapPanel.setMinimapReload(z);
-            MiniMapPanel.setMinimapReload(z - 1);
+            GameEvents.levelChanged(z);
+            GameEvents.levelChanged(z - 1);
             // ShouldPaintUnders 2 (potser pot anar a dalt, per si acàs no li poso :D )
             if (z < (World.MAP_DEPTH - 1)) {
                 setShouldPaintUnders(World.getCells(), (short) x, (short) y, (short) (z + 1));

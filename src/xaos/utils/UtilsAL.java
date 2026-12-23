@@ -18,15 +18,6 @@ public final class UtilsAL {
 
     public final static String SOURCE_FX_CLICK = "fxclick"; //$NON-NLS-1$
 
-//	public final static String SOURCE_FX_CHOP = 6;
-    public final static String SOURCE_FX_MINE = "fxmine"; //$NON-NLS-1$
-//	public final static String SOURCE_FX_DIG = 8;
-    public final static String SOURCE_FX_EAT = "fxeat"; //$NON-NLS-1$
-
-    public final static String SOURCE_FX_DEAD = "fxdead"; //$NON-NLS-1$
-
-    public final static String SOURCE_FX_BUILDING = "fxbuilding"; //$NON-NLS-1$
-
     private static HashMap<String, Sound> hmAudio;
     private static boolean openALON;
 

@@ -17,9 +17,9 @@ import xaos.data.SoldierGroups;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.GameEvents;
 import xaos.main.World;
 import xaos.panels.CommandPanel;
-import xaos.panels.MiniMapPanel;
 import xaos.panels.menus.SmartMenu;
 import xaos.stockpiles.Stockpile;
 import xaos.tiles.Cell;
@@ -34,7 +34,6 @@ import xaos.utils.Messages;
 import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.zones.Zone;
 
 public class Terrain implements Externalizable {
@@ -89,7 +88,7 @@ public class Terrain implements Externalizable {
             setMineTurns(getMineTurns() - 1);
 
             if (getMineTurns() % 5 == 0) {
-                UtilsAL.play(UtilsAL.SOURCE_FX_MINE, z);
+                GameEvents.sound(GameEvents.SOUND_MINE, z);
             }
 
             if (getMineTurns() <= 0) {
@@ -191,8 +190,8 @@ public class Terrain implements Externalizable {
                 }
 
                 // Minimap reload
-                MiniMapPanel.setMinimapReload(z);
-                MiniMapPanel.setMinimapReload(z - 1);
+                GameEvents.levelChanged(z);
+                GameEvents.levelChanged(z - 1);
 
                 if (bMineLadder) {
                     // Antes de minar miro si es un mine a ladder y pillo el ItemManagerItem, ya que luego quizá la celda se ha convertido en AIR debido a otras tareas o lo que sea

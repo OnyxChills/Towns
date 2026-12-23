@@ -22,8 +22,8 @@ import xaos.generator.MapGeneratorItem;
 import xaos.generator.ParentMapData;
 import xaos.generator.SeedData;
 import xaos.main.Game;
+import xaos.main.GameEvents;
 import xaos.main.World;
-import xaos.panels.MiniMapPanel;
 import xaos.tiles.Cell;
 import xaos.tiles.entities.items.Item;
 import xaos.tiles.entities.items.ItemManager;
@@ -39,7 +39,6 @@ import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3D;
 import xaos.utils.Utils;
-import xaos.utils.UtilsAL;
 import xaos.utils.UtilsIniHeaders;
 
 public class EventData implements Externalizable {
@@ -116,7 +115,7 @@ public class EventData implements Externalizable {
 
             // Miramos si hay que hacer sonar un fichero de audio
             if (emi.getFxAfterCooldown() != null) {
-                UtilsAL.play(emi.getFxAfterCooldown());
+                GameEvents.sound(emi.getFxAfterCooldown());
             }
 
             // Injects
@@ -427,7 +426,7 @@ public class EventData implements Externalizable {
                 if (getFxRunningTurns() == 0) {
                     EventManagerItem emi = EventManager.getItem(getEventID());
                     if (emi != null && emi.getFxRunning() != null) {
-                        UtilsAL.play(emi.getFxRunning());
+                        GameEvents.sound(emi.getFxRunning());
                     }
 
                     setFxRunningTurns(emi.getFxRunningTurns());
@@ -832,7 +831,7 @@ public class EventData implements Externalizable {
         }
 
         // Minimap
-        MiniMapPanel.setMinimapReload(z);
+        GameEvents.levelChanged(z);
     }
 
     private void launchSeedData(SeedData sd) {
