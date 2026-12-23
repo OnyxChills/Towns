@@ -50,4 +50,11 @@ public interface GameView {
     void caravanChanged(CaravanData caravan);
 
     void caravanLeft();
+
+    /**
+     * It is time to save the town
+     *
+     * @param text to show meanwhile
+     */
+    void autosave(String text);
 }

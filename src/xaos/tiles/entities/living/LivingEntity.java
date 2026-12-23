@@ -55,7 +55,6 @@ import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
-import xaos.utils.UtilFont;
 import xaos.utils.Utils;
 import xaos.utils.UtilsIniHeaders;
 import xaos.zones.Zone;
@@ -147,7 +146,6 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 	// Damage animation
 	private transient int damageAnimationCounter;
 	private transient String damageAnimationText;
-	private transient int damageAnimationTextWidth;
 
 	// Attack animation
 	private transient int attackAnimationCounter;
@@ -1053,25 +1051,11 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 
 	public void setDamageAnimationText (String damageAnimationText) {
 		this.damageAnimationText = damageAnimationText;
-
-		if (damageAnimationText != null) {
-			setDamageAnimationTextWidth (UtilFont.getWidth (damageAnimationText));
-		}
 	}
 
 
 	public String getDamageAnimationText () {
 		return damageAnimationText;
-	}
-
-
-	public void setDamageAnimationTextWidth (int damageAnimationTextWidth) {
-		this.damageAnimationTextWidth = damageAnimationTextWidth;
-	}
-
-
-	public int getDamageAnimationTextWidth () {
-		return damageAnimationTextWidth;
 	}
 
 

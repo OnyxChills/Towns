@@ -7,7 +7,7 @@ import java.io.ObjectOutput;
 import java.util.ArrayList;
 
 import xaos.main.Game;
-import xaos.panels.ImagesPanel;
+import xaos.main.PlayerView;
 import xaos.utils.UtilsIniHeaders;
 
 
@@ -570,7 +570,7 @@ public class TutorialFlow implements Externalizable{
 	 * @return
 	 */
 	public static boolean isBlinkBottom () {
-		return (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkBottom () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkBottom ().size () > 0);
+		return (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkBottom () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkBottom ().size () > 0);
 	}
 
 
@@ -579,9 +579,9 @@ public class TutorialFlow implements Externalizable{
 			return false;
 		}
 
-		if (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
-			if (Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkBottom () != null) {
-				return Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkBottom ().contains (sID);
+		if (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
+			if (Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkBottom () != null) {
+				return Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkBottom ().contains (sID);
 			}
 		}
 
@@ -594,7 +594,7 @@ public class TutorialFlow implements Externalizable{
 	 * @return
 	 */
 	public static boolean isBlinkRight () {
-		return (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkRight () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkRight ().size () > 0);
+		return (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkRight () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkRight ().size () > 0);
 	}
 
 
@@ -603,9 +603,9 @@ public class TutorialFlow implements Externalizable{
 			return false;
 		}
 
-		if (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
-			if (Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkRight () != null) {
-				return Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkRight ().contains (sID);
+		if (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
+			if (Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkRight () != null) {
+				return Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkRight ().contains (sID);
 			}
 		}
 
@@ -618,7 +618,7 @@ public class TutorialFlow implements Externalizable{
 	 * @return
 	 */
 	public static boolean isBlinkProduction () {
-		return (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkProduction () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkProduction ().size () > 0);
+		return (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkProduction () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkProduction ().size () > 0);
 	}
 
 
@@ -627,9 +627,9 @@ public class TutorialFlow implements Externalizable{
 			return false;
 		}
 
-		if (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
-			if (Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkProduction () != null) {
-				return Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkProduction ().contains (sID);
+		if (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
+			if (Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkProduction () != null) {
+				return Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkProduction ().contains (sID);
 			}
 		}
 
@@ -642,7 +642,7 @@ public class TutorialFlow implements Externalizable{
 	 * @return
 	 */
 	public static boolean isBlinkItems () {
-		return (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkItems () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkItems ().length > 0);
+		return (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkItems () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkItems ().length > 0);
 	}
 
 
@@ -651,8 +651,8 @@ public class TutorialFlow implements Externalizable{
 			return false;
 		}
 
-		if (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
-			return UtilsIniHeaders.contains (Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkItems (), UtilsIniHeaders.getIntIniHeader (sID));
+		if (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
+			return UtilsIniHeaders.contains (Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkItems (), UtilsIniHeaders.getIntIniHeader (sID));
 		}
 
 		return false;
@@ -664,7 +664,7 @@ public class TutorialFlow implements Externalizable{
 	 * @return
 	 */
 	public static boolean isBlinkPiles () {
-		return (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkPiles () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkPiles ().size () > 0);
+		return (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkPiles () != null && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkPiles ().size () > 0);
 	}
 
 
@@ -673,8 +673,8 @@ public class TutorialFlow implements Externalizable{
 			return false;
 		}
 
-		if (Game.getCurrentMissionData () != null && ImagesPanel.getCurrentFlowIndex () >= 0 && ImagesPanel.getCurrentFlowIndex () < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkPiles () != null) {
-			return Game.getCurrentMissionData ().getTutorialFlows ().get (ImagesPanel.getCurrentFlowIndex ()).getBlinkPiles ().contains (sID);
+		if (Game.getCurrentMissionData () != null && PlayerView.tutorialFlowIndex >= 0 && PlayerView.tutorialFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size () && Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkPiles () != null) {
+			return Game.getCurrentMissionData ().getTutorialFlows ().get (PlayerView.tutorialFlowIndex).getBlinkPiles ().contains (sID);
 		}
 
 		return false;

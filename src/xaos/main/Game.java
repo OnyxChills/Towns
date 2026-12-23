@@ -45,6 +45,7 @@ import xaos.panels.MiniMapPanel;
 import xaos.panels.PanelsView;
 import xaos.panels.TypingPanel;
 import xaos.panels.UIPanel;
+import xaos.panels.WorldKeys;
 import xaos.panels.menus.ContextMenu;
 import xaos.platform.Input;
 import xaos.platform.Keys;
@@ -1171,13 +1172,13 @@ public final class Game implements Window.Content {
 				if (Input.isControlDown ()) {
 					MainPanel.zoom (true, mouseX, mouseY);
 				} else {
-					world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEVEL_UP);
+					WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEVEL_UP);
 				}
 			} else if (Input.getEventWheel () < 0) {
 				if (Input.isControlDown ()) {
 					MainPanel.zoom (false, mouseX, mouseY);
 				} else {
-					world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEVEL_DOWN);
+					WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEVEL_DOWN);
 				}
 			}
 		}
@@ -1190,10 +1191,10 @@ public final class Game implements Window.Content {
 					if (Game.isMouseScrollEarsON () || !UIPanel.isMouseCloseToOpenCloseProductionIcon (mouseX, mouseY)) {
 						if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 							if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-								world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
+								WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
 							}
 						} else {
-							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
+							WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
 						}
 					}
 				} else if (mouseX > (UtilsGL.getWidth () - BORDE - 1)) {
@@ -1201,29 +1202,29 @@ public final class Game implements Window.Content {
 					if (Game.isMouseScrollEarsON () || !UIPanel.isMouseCloseToOpenCloseMenuIcon (mouseX, mouseY)) {
 						if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 							if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-								world.keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
+								WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
 							}
 						} else {
-							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
+							WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
 						}
 					}
 				}
 				if (mouseY < BORDE) {
 					if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 						if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
+							WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
 						}
 					} else {
-						world.keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
+						WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
 					}
 				} else if (mouseY > (UtilsGL.getHeight () - BORDE - 1)) {
 					if (Game.isMouseScrollEarsON () || !UIPanel.isMouseCloseToOpenCloseBottomIcon (mouseX, mouseY)) {
 						if (getCurrentState () == STATE_SHOWING_CONTEXT_MENU) {
 							if (!(mouseX >= getCurrentContextMenu ().getX () && mouseX < (getCurrentContextMenu ().getX () + getCurrentContextMenu ().getWidth ()) && mouseY >= getCurrentContextMenu ().getY () && mouseY < (getCurrentContextMenu ().getY () + getCurrentContextMenu ().getHeight ()))) {
-								world.keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
+								WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
 							}
 						} else {
-							world.keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
+							WorldKeys.keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
 						}
 					}
 				}
@@ -1325,7 +1326,7 @@ public final class Game implements Window.Content {
 						} else if (iFN == UtilsKeyboard.FN_TOGGLE_FLAT_MOUSE) {
 							MainPanel.toggleFlatMouse ();
 						} else if (iFN == UtilsKeyboard.FN_TOGGLE_3D_MOUSE) {
-							MainPanel.toggle3DMouse ();
+							PlayerView.toggle3DMouse ();
 						} else if (iFN == UtilsKeyboard.FN_TOGGLE_HIDE_UI) {
 							MainPanel.toggleHideUI ();
 						} else if (iFN == UtilsKeyboard.FN_TOGGLE_ITEM_BUILD_FACE) {
@@ -1337,7 +1338,7 @@ public final class Game implements Window.Content {
 						} else {
 							// if (iFN == UtilsKeyboard.FN_UP || iFN == UtilsKeyboard.FN_DOWN || iFN == UtilsKeyboard.FN_LEFT || iFN == UtilsKeyboard.FN_RIGHT) {
 							// Pasamos de los cursores que ya se encarga World de controlarlos
-							world.keyPressed (iKEY, iFN);
+							WorldKeys.keyPressed (iKEY, iFN);
 							// }
 						}
 					}
@@ -1363,6 +1364,7 @@ public final class Game implements Window.Content {
 
 		// Game logic
 		if (!getPanelMainMenu ().isActive ()) {
+			WorldKeys.checkHeldKeys ();
 			world.nextTurn ();
 		}
 
