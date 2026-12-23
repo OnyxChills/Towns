@@ -119,56 +119,64 @@ final class Upscaler {
         }
         Files.createDirectories(outputFolder);
 
-        int threads = Math.max(1, Math.min(16, Runtime.getRuntime().availableProcessors() - 1));
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
         OrtEnvironment environment = OrtEnvironment.getEnvironment();
         environment.setTelemetry(false);
         try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
             // Many small pictures: one thread for each is faster than all threads on one
             options.setIntraOpNumThreads(1);
             try (OrtSession session = environment.createSession(model.toString(), options)) {
-                Map<String, BufferedImage> images = new LinkedHashMap<String, BufferedImage>();
-                Map<String, List<int[]>> areas = new LinkedHashMap<String, List<int[]>>();
-                int total = 0;
-                for (String sheet : todo) {
-                    BufferedImage image = read(artFolder.resolve(sheet));
-                    if (image != null) {
-                        List<int[]> list = areas(image, sheets.get(sheet));
-                        images.put(sheet, image);
-                        areas.put(sheet, list);
-                        total += pixels(list);
-                    }
-                }
+                return upscale(environment, session, todo, progress);
+            }
+        }
+    }
 
-                int done = 0;
-                for (Map.Entry<String, BufferedImage> entry : images.entrySet()) {
-                    String sheet = entry.getKey();
-                    int[] pixels = entry.getValue().getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
-                    // Ground and wall blocks have to keep their exact outline to fit together
-                    boolean exactOutline = sheet.startsWith("terrain") || sheet.startsWith("walls");
-
-                    List<int[]> list = areas.get(sheet);
-                    List<Future<int[]>> results = new ArrayList<Future<int[]>>();
-                    for (int[] area : list) {
-                        results.add(pool.submit(() -> upscale(environment, session, pixels, area, exactOutline)));
-                    }
-
-                    BufferedImage detailed = new BufferedImage(SIZE * SCALE, SIZE * SCALE, BufferedImage.TYPE_INT_ARGB);
-                    for (int i = 0; i < list.size(); i++) {
-                        int[] area = list.get(i);
-                        int width = area[2] * SCALE;
-                        detailed.setRGB(area[0] * SCALE, area[1] * SCALE, width, area[3] * SCALE, get(results.get(i)), 0, width);
-                        done += area[2] * area[3];
-                        if (!progress.update(done, total)) {
-                            return false;
-                        }
-                    }
-                    write(detailed, outputs.get(sheet));
+    private boolean upscale(OrtEnvironment environment, OrtSession session, List<String> todo, Progress progress)
+            throws IOException, InterruptedException {
+        int threads = Math.max(1, Math.min(16, Runtime.getRuntime().availableProcessors() - 1));
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            Map<String, BufferedImage> images = new LinkedHashMap<String, BufferedImage>();
+            Map<String, List<int[]>> areas = new LinkedHashMap<String, List<int[]>>();
+            int total = 0;
+            for (String sheet : todo) {
+                BufferedImage image = read(artFolder.resolve(sheet));
+                if (image != null) {
+                    List<int[]> list = areas(image, sheets.get(sheet));
+                    images.put(sheet, image);
+                    areas.put(sheet, list);
+                    total += pixels(list);
                 }
             }
+
+            int done = 0;
+            for (Map.Entry<String, BufferedImage> entry : images.entrySet()) {
+                String sheet = entry.getKey();
+                int[] pixels = entry.getValue().getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
+                // Ground and wall blocks have to keep their exact outline to fit together
+                boolean exactOutline = sheet.startsWith("terrain") || sheet.startsWith("walls");
+
+                List<int[]> list = areas.get(sheet);
+                List<Future<int[]>> results = new ArrayList<Future<int[]>>();
+                for (int[] area : list) {
+                    results.add(pool.submit(() -> upscale(environment, session, pixels, area, exactOutline)));
+                }
+
+                BufferedImage detailed = new BufferedImage(SIZE * SCALE, SIZE * SCALE, BufferedImage.TYPE_INT_ARGB);
+                for (int i = 0; i < list.size(); i++) {
+                    int[] area = list.get(i);
+                    int width = area[2] * SCALE;
+                    detailed.setRGB(area[0] * SCALE, area[1] * SCALE, width, area[3] * SCALE, get(results.get(i)), 0, width);
+                    done += area[2] * area[3];
+                    if (!progress.update(done, total)) {
+                        return false;
+                    }
+                }
+                write(detailed, outputs.get(sheet));
+            }
         } finally {
+            // The session must stay open until no thread uses it, or the game crashes
             pool.shutdownNow();
-            pool.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS);
+            pool.awaitTermination(1, java.util.concurrent.TimeUnit.HOURS);
         }
         return true;
     }
