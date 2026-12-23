@@ -61,6 +61,9 @@ public final class EnemyMenu {
                     }
 
                     sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, le.getLivingEntityData().toString(), null, null, null));
+                    if (cell.isDiscovered()) {
+                        BountyMenu.fillEnemy(enemy, sm);
+                    }
                     sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
                 }
             }

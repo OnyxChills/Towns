@@ -98,7 +98,8 @@ public final class Game implements Window.Content {
 	public final static int SAVEGAME_V14 = 6;
 	public final static int SAVEGAME_V14d = 7;
 	public final static int SAVEGAME_V14e = 8;
-	public final static int SAVEGAME_VERSION = SAVEGAME_V14e;
+	public final static int SAVEGAME_V15 = 9; // Bounties
+	public final static int SAVEGAME_VERSION = SAVEGAME_V15;
 	public static int SAVEGAME_LOADING_VERSION = 0;
 	public static boolean SAVE_MISSION = true;
 

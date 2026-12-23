@@ -201,6 +201,10 @@ public final class CommandPanel {
     public static final String COMMAND_TEST7 = "TEST7"; //$NON-NLS-1$
     public static final String COMMAND_TEST_RAID = "TEST_RAID"; //$NON-NLS-1$
 
+    // Bounties
+    public static final String COMMAND_BOUNTY_OFFER = "BOUNTYOFFER"; //$NON-NLS-1$
+    public static final String COMMAND_BOUNTY_CANCEL = "BOUNTYCANCEL"; //$NON-NLS-1$
+
     // Admin commands
     public static final String COMMAND_ADD_ITEM = "ADD_ITEM"; //$NON-NLS-1$
     public static final String COMMAND_ADD_LIVING = "ADD_LIVING"; //$NON-NLS-1$
@@ -830,6 +834,14 @@ public final class CommandPanel {
                 }
             } else if (sCommand.equals(COMMAND_MINIBLOCKS)) {
                 MainPanel.toggleMiniBlocks();
+            } else if (sCommand.equals(COMMAND_BOUNTY_OFFER)) {
+                // The monster may have died while the menu was open
+                LivingEntity le = World.getLivingEntityByID(Integer.parseInt(sParameter));
+                if (le != null) {
+                    Game.getWorld().getBountyBoard().offer(le, Integer.parseInt(sParameter2));
+                }
+            } else if (sCommand.equals(COMMAND_BOUNTY_CANCEL)) {
+                Game.getWorld().getBountyBoard().cancel(Integer.parseInt(sParameter));
             } else if (sCommand.equals(COMMAND_TRADE)) {
                 UIPanel.setTradePanelActive(true);
             } else if (sCommand.equals(COMMAND_SAVE)) {

@@ -1461,28 +1461,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 		if (rangedWeapon != null && !bRangedHit) {
 			iPCT = 0;
 		} else {
-			int attack = attacker.getLivingEntityData ().getAttackCurrent ();
-			int defense = victim.getLivingEntityData ().getDefenseCurrent ();
-
-			if (attack < 1) {
-				attack = 1;
-			}
-			if (defense < 1) {
-				defense = 1;
-			}
-
-			// Miramos el porcentaje de uno respecto al otro
-			if (attack >= defense) {
-				iPCT = 50 + (((100 - ((defense * 100) / attack))) / 2);
-			} else {
-				iPCT = 50 - (((100 - ((attack * 100) / defense))) / 2);
-			}
-
-			if (iPCT > 95) {
-				iPCT = 95;
-			} else if (iPCT < 5) {
-				iPCT = 5;
-			}
+			iPCT = getHitPCT (attacker.getLivingEntityData ().getAttackCurrent (), victim.getLivingEntityData ().getDefenseCurrent ());
 		}
 
 		if (Utils.getRandomBetween (1, 100) <= iPCT) {
@@ -1568,6 +1547,9 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 					// +1 a los muertos
 					Game.getWorld ().addKilledEnemy (victim.getIniHeader ());
 				}
+				if (lemiAttacker.getType () == TYPE_HERO) {
+					Game.getWorld ().getBountyBoard ().killedByHero (victim, (Hero) attacker);
+				}
 			}
 			// Si el atacante tiene un effect con attackDOT, le metemos un efecto de DOT a la víctima
 			ArrayList<EffectData> effects = attacker.getLivingEntityData ().getEffects ();
@@ -1611,6 +1593,29 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 			victim.hitted (attacker, false, 0);
 			return false;
 		}
+	}
+
+
+	/**
+	 * Chance of a hit, from 5% to 95%
+	 */
+	public static int getHitPCT (int attack, int defense) {
+		if (attack < 1) {
+			attack = 1;
+		}
+		if (defense < 1) {
+			defense = 1;
+		}
+
+		// Miramos el porcentaje de uno respecto al otro
+		int iPCT;
+		if (attack >= defense) {
+			iPCT = 50 + (((100 - ((defense * 100) / attack))) / 2);
+		} else {
+			iPCT = 50 - (((100 - ((attack * 100) / defense))) / 2);
+		}
+
+		return Math.max (5, Math.min (95, iPCT));
 	}
 
 
@@ -2773,6 +2778,10 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 					}
 				}
 			}
+		}
+
+		if (lemi.getType () == TYPE_HERO || lemi.getType () == TYPE_ENEMY) {
+			Game.getWorld ().getBountyBoard ().livingRemoved (this);
 		}
 
 		// Caravanas
