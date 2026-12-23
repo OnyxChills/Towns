@@ -170,6 +170,7 @@ public class UtilsServer {
         URLConnection uc = urlObject.openConnection();
 
         try {
+            uc.setConnectTimeout (1500);
             uc.setReadTimeout (1500);
         }
         catch (Exception e) {

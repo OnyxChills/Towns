@@ -10,7 +10,12 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import javax.imageio.ImageIO;
 
@@ -37,6 +42,9 @@ public final class UtilsGL {
 
 	// Textures
 	private static final HashMap<String, ImageData> cachedImages = new HashMap<String, ImageData> ();
+	/** Images that other threads are reading, or have read */
+	private static final HashMap<String, Future<ImageData>> preloadedImages = new HashMap<String, Future<ImageData>> ();
+	private static final int MAX_READERS = 8;
 	private static final HashMap<String, boolean[][]> cachedTextureAlphas = new HashMap<String, boolean[][]> ();
 
 	// Screen pixels for each pixel of what is being drawn
@@ -422,6 +430,55 @@ public final class UtilsGL {
 			}
 		}
 
+		Future<ImageData> preloaded = preloadedImages.remove (imageFile);
+		ImageData imageData = null;
+		if (preloaded != null) {
+			try {
+				imageData = preloaded.get ();
+			}
+			catch (InterruptedException | ExecutionException e) {
+				Log.log (Log.LEVEL_ERROR, "Reading image " + imageFile + " ahead failed: " + e, "UtilsGL");
+			}
+		}
+		if (imageData == null) {
+			imageData = readImage (imageFile);
+		}
+
+		if (imageData != null) {
+			cachedImages.put (imageFile, imageData);
+		} else {
+			Log.log (Log.LEVEL_ERROR, "Failed to load image " + imageFile, "UtilsGL");
+		}
+
+		return imageData;
+	}
+
+
+	/**
+	 * Starts to read images on other threads, all at the same time. loadImage() and loadTexture() then pick them up.
+	 */
+	public static void preloadImages (Collection<String> imageFiles) {
+		int threads = Math.max (1, Math.min (MAX_READERS, Runtime.getRuntime ().availableProcessors ()));
+		ExecutorService readers = Executors.newFixedThreadPool (threads, task -> {
+			Thread thread = new Thread (task, "Image reader");
+			thread.setDaemon (true);
+			return thread;
+		});
+		for (String imageFile : imageFiles) {
+			if (imageFile != null && !cachedImages.containsKey (imageFile) && !preloadedImages.containsKey (imageFile)) {
+				preloadedImages.put (imageFile, readers.submit ( () -> readImage (imageFile)));
+			}
+		}
+		readers.shutdown ();
+	}
+
+
+	/**
+	 * Reads an image from disk. Can be used on any thread.
+	 *
+	 * @return null if it can't be read
+	 */
+	private static ImageData readImage (String imageFile) {
 		ImageData imageData = null;
 		try {
 			// Primero miramos que no estén en alguna carpeta de mod
@@ -463,9 +520,6 @@ public final class UtilsGL {
 		if (imageData != null) {
 			CustomArt.apply (imageFile, imageData);
 			imageData.clearPixels ();
-			cachedImages.put (imageFile, imageData);
-		} else {
-			Log.log (Log.LEVEL_ERROR, "Failed to load image " + imageFile, "UtilsGL");
 		}
 
 		return imageData;

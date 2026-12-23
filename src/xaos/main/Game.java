@@ -7,8 +7,10 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Properties;
 import java.util.StringTokenizer;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.imageio.ImageIO;
 
@@ -50,6 +52,7 @@ import xaos.platform.PlatformException;
 import xaos.platform.Renderer;
 import xaos.platform.Window;
 import xaos.property.MainProperties;
+import xaos.property.PropertyFile;
 import xaos.skills.SkillManager;
 import xaos.tasks.Task;
 import xaos.tiles.Cell;
@@ -171,7 +174,8 @@ public final class Game implements Window.Content {
 	private static int pathfindingCPULevel;
 	private static ArrayList<String> alModsLoaded = new ArrayList<String> ();
 	private static ArrayList<String> alServers = new ArrayList<String> ();
-	private static ArrayList<String> alServerNames = new ArrayList<String> ();
+	/** Name of each server that has answered, by address */
+	private static final Map<String, String> serverNames = new ConcurrentHashMap<String, String> ();
 	private static int serverToUse;
 
 	private static String savegameName;
@@ -247,6 +251,13 @@ public final class Game implements Window.Content {
 		int width = Math.max (MIN_DISPLAY_WIDTH, Math.min (desktopWidth, configuredWidth));
 		int height = Math.max (MIN_DISPLAY_HEIGHT, Math.min (desktopHeight, configuredHeight));
 
+		// The images are read while the window opens
+		ArrayList<String> alImages = getIniTextures ();
+		for (String sProperty : new String[] {"MAINMENU_BG_FILE", "SMP_LOGO_FILE", "LOADING_FILE", "TOWNS_LOGO_FILE"}) { //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			alImages.add (Towns.getPropertiesString (PropertyFile.PROPERTY_FILE_GRAPHICS, sProperty));
+		}
+		UtilsGL.preloadImages (alImages);
+
 		UtilsGL.openWindow (width, height, fullscreen, this);
 		Game.exit ();
 	}
@@ -286,11 +297,23 @@ public final class Game implements Window.Content {
 
 
 	public static void loadAllIniTextures () {
+		ArrayList<String> alNames = getIniTextures ();
+		UtilsGL.preloadImages (alNames);
+		for (int i = 0; i < alNames.size (); i++) {
+			UtilsGL.loadTexture (alNames.get (i));
+		}
+	}
+
+
+	/**
+	 * @return the files of all the sheets in graphics.ini
+	 */
+	private static ArrayList<String> getIniTextures () {
+		ArrayList<String> alNames = new ArrayList<String> ();
 		Properties properties = Towns.getPropertiesGraphics ();
 		if (properties != null) {
 			Enumeration<String> enumNames = (Enumeration<String>) properties.propertyNames ();
 			String sName;
-			ArrayList<String> alNames = new ArrayList<String> ();
 			while (enumNames.hasMoreElements ()) {
 				sName = enumNames.nextElement ();
 				if (sName.indexOf ("TEXTURE_FILE") != -1) { //$NON-NLS-1$
@@ -300,13 +323,8 @@ public final class Game implements Window.Content {
 					}
 				}
 			}
-
-			// UtilsGL.clearAllCached ();
-			// Tenemos la lista de texturas, las cargamos
-			for (int i = 0; i < alNames.size (); i++) {
-				UtilsGL.loadTexture (alNames.get (i));
-			}
 		}
+		return alNames;
 	}
 
 
@@ -2047,9 +2065,7 @@ public final class Game implements Window.Content {
 
 
 	public static void setServers (String sServers) {
-		// Servers and names
 		alServers.clear ();
-		alServerNames.clear ();
 
 		if (sServers != null && sServers.trim ().length () > 0) {
 			StringTokenizer tokenizer = new StringTokenizer (sServers, ","); //$NON-NLS-1$
@@ -2057,12 +2073,9 @@ public final class Game implements Window.Content {
 				String sServerAddress = tokenizer.nextToken ();
 				if (sServerAddress.length () > 0) {
 					alServers.add (sServerAddress.trim ());
-
-					// Buscamos el nombre
-					alServerNames.add (UtilsServer.getServerName (sServerAddress.trim ()));
+					lookUpServerName (sServerAddress.trim ());
 				}
 			}
-			sortServers ();
 		}
 	}
 
@@ -2072,28 +2085,30 @@ public final class Game implements Window.Content {
 	}
 
 
+	/**
+	 * @return the names in the order of getServers(), or the address of a server that hasn't told its name yet
+	 */
 	public static ArrayList<String> getServerNames () {
-		return alServerNames;
+		ArrayList<String> alNames = new ArrayList<String> ();
+		for (String sServer : alServers) {
+			alNames.add (serverNames.getOrDefault (sServer, sServer));
+		}
+		return alNames;
 	}
 
 
-	private static void sortServers () {
-		if (alServerNames.size () > 1) {
-			for (int i = 0; i < (alServerNames.size () - 1); i++) {
-				for (int j = i + 1; j < alServerNames.size (); j++) {
-					if (alServerNames.get (i).compareTo (alServerNames.get (j)) > 0) {
-						// Swap
-						String sAux = alServers.get (i);
-						alServers.set (i, alServers.get (j));
-						alServers.set (j, sAux);
-
-						String sAux2 = alServerNames.get (i);
-						alServerNames.set (i, alServerNames.get (j));
-						alServerNames.set (j, sAux2);
-					}
-				}
+	/**
+	 * Asks a server for its name, without waiting for the answer: a server that is gone can take long to fail
+	 */
+	private static void lookUpServerName (String sServer) {
+		Thread thread = new Thread ( () -> {
+			String sName = UtilsServer.getServerName (sServer);
+			if (sName != null) {
+				serverNames.put (sServer, sName);
 			}
-		}
+		}, "Server name"); //$NON-NLS-1$
+		thread.setDaemon (true);
+		thread.start ();
 	}
 
 
@@ -2118,7 +2133,7 @@ public final class Game implements Window.Content {
 
 		if (!alServers.contains (sServer.trim ())) {
 			alServers.add (sServer.trim ());
-			alServerNames.add (UtilsServer.getServerName (sServer.trim ()));
+			lookUpServerName (sServer.trim ());
 		}
 	}
 
@@ -2131,7 +2146,6 @@ public final class Game implements Window.Content {
 		int iIndex = alServers.indexOf (sServer.trim ());
 		if (iIndex != -1) {
 			alServers.remove (iIndex);
-			alServerNames.remove (iIndex);
 		}
 	}
 
