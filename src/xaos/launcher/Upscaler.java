@@ -3,12 +3,17 @@ package xaos.launcher;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.FloatBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +44,8 @@ final class Upscaler {
     }
 
     static final int SCALE = 2;
+    /** To be raised when the same original gives another result, so that the sheets are made again. */
+    private static final int VERSION = 1;
     private static final int SIZE = Sprites.SHEET_SIZE;
     private static final String MODEL = "data/upscaler/realesr-animevideov3-x2.onnx";
     /** Extra pixels on each side, so that the network does not darken the edges. */
@@ -53,28 +60,53 @@ final class Upscaler {
     private final Path outputFolder;
     private final Path model;
     private final Map<String, List<Sprite>> sheets = new TreeMap<String, List<Sprite>>();
+    /** Where the detailed version of each sheet goes. */
+    private final Map<String, Path> outputs = new TreeMap<String, Path>();
 
-    Upscaler(Path gameFolder, Path artFolder, Collection<Sprite> sprites) {
+    Upscaler(Path gameFolder, Path artFolder, Path outputFolder, Collection<Sprite> sprites) throws IOException {
         this.artFolder = artFolder;
-        this.outputFolder = gameFolder.resolve(Sprites.DETAILED_FOLDER);
+        this.outputFolder = outputFolder;
         this.model = gameFolder.resolve(MODEL);
         for (Sprite sprite : sprites) {
             sheets.computeIfAbsent(sprite.sheet, k -> new ArrayList<Sprite>()).add(sprite);
         }
-    }
-
-    /** The sheets that have no detailed version yet, or an older one. */
-    List<String> missing() throws IOException {
-        List<String> missing = new ArrayList<String>();
-        for (String sheet : sheets.keySet()) {
-            Path original = artFolder.resolve(sheet);
-            Path detailed = outputFolder.resolve(sheet);
-            if (Files.isRegularFile(original) && (!Files.isRegularFile(detailed)
-                    || Files.getLastModifiedTime(detailed).compareTo(Files.getLastModifiedTime(original)) < 0)) {
-                missing.add(sheet);
+        for (Map.Entry<String, List<Sprite>> entry : sheets.entrySet()) {
+            Path original = artFolder.resolve(entry.getKey());
+            if (Files.isRegularFile(original)) {
+                String name = entry.getKey().replace(".png", "") + "-" + fingerprint(original, entry.getValue()) + ".png";
+                outputs.put(entry.getKey(), outputFolder.resolve(name));
             }
         }
+    }
+
+    /** Differs when the original or the places of the pictures on it differ. */
+    private static String fingerprint(Path original, List<Sprite> sprites) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(Files.readAllBytes(original));
+            digest.update((byte) VERSION);
+            for (Sprite sprite : sprites) {
+                digest.update((sprite.x + "," + sprite.y + "," + sprite.width + "," + sprite.height + ","
+                        + sprite.frameWidth + "," + sprite.frameHeight + ";").getBytes(StandardCharsets.US_ASCII));
+            }
+            return HexFormat.of().formatHex(digest.digest(), 0, 8);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** The sheets that have no detailed version yet. */
+    List<String> missing() {
+        List<String> missing = new ArrayList<String>(outputs.keySet());
+        missing.removeAll(finished().keySet());
         return missing;
+    }
+
+    /** The detailed versions that are there, by the name of the original. */
+    Map<String, Path> finished() {
+        Map<String, Path> finished = new HashMap<String, Path>(outputs);
+        finished.values().removeIf(file -> !Files.isRegularFile(file));
+        return finished;
     }
 
     /**
@@ -131,7 +163,7 @@ final class Upscaler {
                             return false;
                         }
                     }
-                    write(detailed, outputFolder.resolve(sheet));
+                    write(detailed, outputs.get(sheet));
                 }
             }
         } finally {

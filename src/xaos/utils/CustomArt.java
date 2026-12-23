@@ -1,7 +1,6 @@
 package xaos.utils;
 
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -28,6 +27,7 @@ public final class CustomArt {
 
     public static final String FOLDER = "my-art";
 
+    private static Map<String, Path> detailedSheets = new HashMap<String, Path>();
     private static Map<String, List<Sprite>> spritesBySheet;
     private static Map<String, Path> files;
 
@@ -39,20 +39,18 @@ public final class CustomArt {
      *         otherwise the original
      */
     public static String detailedSheet(String original, String sheet) {
-        File detailed = new File(Sprites.DETAILED_FOLDER, sheet);
-        return detailed.isFile() && detailed.lastModified() >= new File(original).lastModified() ? detailed.getPath() : original;
+        Path detailed = detailedSheets.get(sheet);
+        return detailed != null ? detailed.toString() : original;
+    }
+
+    /** Sets the sheets that have a version with twice the detail. To be called before the game starts. */
+    public static void setDetailedSheets(Map<String, Path> sheets) {
+        detailedSheets = sheets;
     }
 
     /** Draws the player's pictures on a sheet. */
     static void apply(String sheet, ImageData image) {
-        try {
-            if (files == null) {
-                load();
-            }
-        } catch (IOException e) {
-            files = new HashMap<String, Path>();
-            Log.log(Log.LEVEL_ERROR, "Could not read the folder " + FOLDER + ": " + e, "CustomArt");
-        }
+        findFiles();
         if (files.isEmpty() || image.getWidth() < Sprites.SHEET_SIZE || image.getHeight() != image.getWidth()) {
             return;
         }
@@ -70,6 +68,18 @@ public final class CustomArt {
             } catch (IOException e) {
                 Log.log(Log.LEVEL_ERROR, "Could not read " + file + ": " + e.getMessage(), "CustomArt");
             }
+        }
+    }
+
+    /** Several threads can read sheets at the same time. */
+    private static synchronized void findFiles() {
+        try {
+            if (files == null) {
+                load();
+            }
+        } catch (IOException e) {
+            files = new HashMap<String, Path>();
+            Log.log(Log.LEVEL_ERROR, "Could not read the folder " + FOLDER + ": " + e, "CustomArt");
         }
     }
 

@@ -34,7 +34,7 @@ The interface and map grow with the screen. To pick a size yourself, use Options
 
 # Art
 
-On the first start, the launcher also makes a version of the original art with twice the detail, for large screens. This happens on your computer, takes a few minutes and is kept in `data/graphics-2x` in the game folder. Delete that folder to have it made again. The network that does this is [Real-ESRGAN][]'s `realesr-animevideov3`, with its output halved to twice the original size (BSD 3-Clause, see `src/data/upscaler`).
+On the first start, the launcher also makes a version of the original art with twice the detail, for large screens. This happens on your computer, takes a few minutes and is kept in `Towns Revived/sharper-art` in your home folder, where newer versions of the game find it too. Delete that folder to have it made again. The network that does this is [Real-ESRGAN][]'s `realesr-animevideov3`, with its output halved to twice the original size (BSD 3-Clause, see `src/data/upscaler`).
 
 To replace a picture with your own, copy it from `Towns Revived/original-art` to `Towns Revived/my-art`, edit the copy and restart the game. The names are those in `graphics.ini`.
 
