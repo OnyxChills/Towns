@@ -1,6 +1,6 @@
 package xaos.tiles.terrain.special;
 
-import xaos.panels.MainPanel;
+import xaos.main.PlayerView;
 import xaos.tiles.Tile;
 
 public class MouseCursorBAD {
@@ -23,7 +23,7 @@ public class MouseCursorBAD {
         if (bMined) {
             return TERRAIN_CURSORS[0];
         }
-        if (MainPanel.bMiniBlocksON) {
+        if (PlayerView.miniBlocks) {
             return TERRAIN_CURSORS[2];
         } else {
             return TERRAIN_CURSORS[1];

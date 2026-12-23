@@ -13,6 +13,7 @@ import xaos.campaign.TutorialTrigger;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.PlayerView;
 import xaos.tiles.Tile;
 import xaos.utils.ColorGL;
 import xaos.utils.TextureData;
@@ -51,7 +52,6 @@ public class ImagesPanel {
 	private static HashMap<String, TextureData> hashImageTextureData = new HashMap<String, TextureData> ();
 
 	// Flow indexes
-	private static int currentFlowIndex = 0;
 	private static int maxFlowIndex = 0;
 	// private static int maxFlowReaded = -1;
 
@@ -385,13 +385,13 @@ public class ImagesPanel {
 
 	public static void setCurrentFlowIndex (int currentFlowIndex) {
 		// If the previous flow have PLACE triggers we should set the cell blinking to OFF
-		boolean bDifferentFlows = currentFlowIndex != ImagesPanel.currentFlowIndex;
+		boolean bDifferentFlows = currentFlowIndex != PlayerView.tutorialFlowIndex;
 
 		if (bDifferentFlows) {
-			Game.setBlinkingCells (ImagesPanel.currentFlowIndex, false);
+			Game.setBlinkingCells (PlayerView.tutorialFlowIndex, false);
 		}
 
-		ImagesPanel.currentFlowIndex = currentFlowIndex;
+		PlayerView.tutorialFlowIndex = currentFlowIndex;
 		notifyFlowChanged ();
 		
 		// Tile
@@ -407,7 +407,7 @@ public class ImagesPanel {
 
 		if (bDifferentFlows) {
 			// Blinking cells?
-			Game.setBlinkingCells (ImagesPanel.currentFlowIndex, true);
+			Game.setBlinkingCells (PlayerView.tutorialFlowIndex, true);
 
 			// Events?
 			if (Game.getCurrentMissionData () != null && currentFlowIndex >= 0 && currentFlowIndex < Game.getCurrentMissionData ().getTutorialFlows ().size ()) {
@@ -426,7 +426,7 @@ public class ImagesPanel {
 
 
 	public static int getCurrentFlowIndex () {
-		return currentFlowIndex;
+		return PlayerView.tutorialFlowIndex;
 	}
 
 
@@ -525,7 +525,7 @@ public class ImagesPanel {
 		clearImages ();
 
 		currentTile = null;
-		currentFlowIndex = 0;
+		PlayerView.tutorialFlowIndex = 0;
 		maxFlowIndex = 0;
 	}
 }

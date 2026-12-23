@@ -20,9 +20,8 @@ import xaos.data.SoldierGroups;
 import xaos.main.Game;
 import xaos.main.GameEvents;
 import xaos.main.GameView.MessageType;
+import xaos.main.PlayerView;
 import xaos.main.World;
-import xaos.panels.MainPanel;
-import xaos.platform.Input;
 import xaos.stockpiles.Stockpile;
 import xaos.tiles.Cell;
 import xaos.tiles.Tile;
@@ -423,7 +422,7 @@ public final class Task implements Externalizable {
             setPointIni(point);
             setState(STATE_CREATING_ENDZONE);
         } else if (state == STATE_CREATING_ENDZONE) {
-            if (MainPanel.tDMouseON) {
+            if (PlayerView.mouse3D) {
                 setPointEnd(new Point3D(point.x, point.y, getPointIni().z));
             } else {
                 setPointIni(new Point3D(getPointIni().x, getPointIni().y, point.z));
@@ -441,9 +440,9 @@ public final class Task implements Externalizable {
             } else {
                 Game.taskCreated();
             }
-            bCheckShift = Input.isShiftDown();
+            bCheckShift = PlayerView.repeatTask;
         } else if (state == STATE_CREATING_SINGLEPOINT) {
-//			if (MainPanel.tDMouseON) {
+//			if (PlayerView.mouse3D) {
             //int iZ3D = MainPanel.getMaxZ3DMouse (point.x, point.y, point.z);
             //setPointIni (MainPanel.get3DMouse (point.x, point.y, point.z));
 //			} else {
@@ -462,7 +461,7 @@ public final class Task implements Externalizable {
             } else {
                 Game.taskCreated();
             }
-            bCheckShift = Input.isShiftDown();
+            bCheckShift = PlayerView.repeatTask;
         }
 
         // Miramos si hay que crear otra tarea igual
@@ -734,7 +733,7 @@ public final class Task implements Externalizable {
                                 action.setEntityID(entity.getID());
                                 action.setQueue(ami.getQueue());
                                 action.setQueueData(new QueueData());
-                                action.setFace(MainPanel.itemBuildFace);
+                                action.setFace(PlayerView.itemBuildFace);
                                 Game.getWorld().getTaskManager().addCustomAction(action, true);
                             } else {
                                 // Living?
@@ -1203,7 +1202,7 @@ public final class Task implements Externalizable {
                                                         World.getCell(x0, y0, z).setFlagOrders(true);
 
                                                         task.setParameter(itemAux.getIniHeader());
-                                                        task.setFace(MainPanel.itemBuildFace);
+                                                        task.setFace(PlayerView.itemBuildFace);
                                                         HotPoint hp = new HotPoint(itemAux.getCoordinates(), alPoints);
                                                         task.addHotPoint(hp);
                                                         Game.getWorld().getTaskManager().addTask(task);
@@ -1220,7 +1219,7 @@ public final class Task implements Externalizable {
                                                     World.getCell(x0, y0, z).setFlagOrders(true);
 
                                                     task.setParameter(itemAux.getIniHeader());
-                                                    task.setFace(MainPanel.itemBuildFace);
+                                                    task.setFace(PlayerView.itemBuildFace);
                                                     HotPoint hp = new HotPoint(itemAux.getCoordinates(), itemAux.getCoordinates());
                                                     task.addHotPoint(hp);
                                                     Game.getWorld().getTaskManager().addTask(task);
@@ -1245,7 +1244,7 @@ public final class Task implements Externalizable {
                             action.setDestinationPoint(Point3DShort.getPoolInstance(x0, y0, z));
                             action.setQueue(ActionManager.getItem(getParameter()).getQueue());
                             action.setQueueData(new QueueData());
-                            action.setFace(MainPanel.itemBuildFace);
+                            action.setFace(PlayerView.itemBuildFace);
                             Game.getWorld().getTaskManager().addCustomAction(action, true, false);
                         } else {
                             // Miramos si tenemos el edificio, el más cercano (y con la cola de items más pequeña) a donde se deja el item
@@ -1353,8 +1352,8 @@ public final class Task implements Externalizable {
             boolean bHorizontal = (x1 - x0) >= (y1 - y0);
 
             boolean bToggle3D = false;
-            if (MainPanel.tDMouseON) {
-                MainPanel.toggle3DMouse();
+            if (PlayerView.mouse3D) {
+                PlayerView.toggle3DMouse();
                 bToggle3D = true;
             }
 
@@ -1375,7 +1374,7 @@ public final class Task implements Externalizable {
             }
 
             if (bToggle3D) {
-                MainPanel.toggle3DMouse();
+                PlayerView.toggle3DMouse();
             }
         } else if (getTask() == TASK_QUEUE_AND_PLACE_ROW) {
 			// Por cada punto de la fila (row) crearemos una tarea de queue_and_place
@@ -1383,8 +1382,8 @@ public final class Task implements Externalizable {
             boolean bHorizontal = (x1 - x0) >= (y1 - y0);
 
             boolean bToggle3D = false;
-            if (MainPanel.tDMouseON) {
-                MainPanel.toggle3DMouse();
+            if (PlayerView.mouse3D) {
+                PlayerView.toggle3DMouse();
                 bToggle3D = true;
             }
 
@@ -1405,14 +1404,14 @@ public final class Task implements Externalizable {
             }
 
             if (bToggle3D) {
-                MainPanel.toggle3DMouse();
+                PlayerView.toggle3DMouse();
             }
         } else if (getTask() == TASK_QUEUE_AND_PLACE_AREA) {
 			// Por cada punto de la fila (row) y columna (col) crearemos una tarea de queue_and_place
 
             boolean bToggle3D = false;
-            if (MainPanel.tDMouseON) {
-                MainPanel.toggle3DMouse();
+            if (PlayerView.mouse3D) {
+                PlayerView.toggle3DMouse();
                 bToggle3D = true;
             }
 
@@ -1426,7 +1425,7 @@ public final class Task implements Externalizable {
             }
 
             if (bToggle3D) {
-                MainPanel.toggle3DMouse();
+                PlayerView.toggle3DMouse();
             }
         }
 

@@ -94,4 +94,10 @@ public final class GameEvents {
             view.caravanLeft();
         }
     }
+
+    public static void autosave(String text) {
+        if (view != null) {
+            view.autosave(text);
+        }
+    }
 }

@@ -18,6 +18,7 @@ import xaos.data.SoldierGroups;
 import xaos.data.Type;
 import xaos.effects.EffectManager;
 import xaos.main.Game;
+import xaos.main.PlayerView;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.context.BuildingMenu;
@@ -27,6 +28,7 @@ import xaos.panels.menus.context.StockpileMenu;
 import xaos.panels.menus.context.TerrainMenu;
 import xaos.panels.menus.context.ZoneMenu;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Input;
 import xaos.platform.Renderer;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
@@ -104,14 +106,10 @@ public final class MainPanel {
 	public static int yCentro;
 
 	public static boolean flatMouseON;
-	public static boolean tDMouseON;
 	public static boolean gridON;
-	public static boolean bMiniBlocksON;
 	public static boolean bHideUION;
 	// public static int depthXMin = 0;
 	// public static int depthYMin = 0;
-
-	public static int itemBuildFace = Item.FACE_WEST;
 
 	// Blinks
 	private static boolean bCheckBlinkPiles = false;
@@ -125,7 +123,7 @@ public final class MainPanel {
 	public MainPanel () {
 		resize (UtilsGL.getWidth (), UtilsGL.getHeight ());
 		flatMouseON = true;
-		tDMouseON = true;
+		PlayerView.mouse3D = true;
 		gridON = false;
 		bHideUION = false;
 	}
@@ -183,26 +181,6 @@ public final class MainPanel {
 	}
 
 
-	public static void toggle3DMouse () {
-		tDMouseON = !tDMouseON;
-
-		if (Game.getCurrentState () == Game.STATE_CREATING_TASK && Game.getCurrentTask ().getState () == Task.STATE_CREATING_ENDZONE) {
-			Game.deleteCurrentTask ();
-		}
-
-		Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_3DMOUSE, null);
-
-		// if (tDMouseON) {
-		// // Acaba de activarlo
-		// if (Game.getCurrentState () == Game.STATE_CREATING_TASK && Game.getCurrentTask ().getState () == Task.STATE_CREATING_ENDZONE) {
-		// Point3D p3dIni = Game.getCurrentTask ().getPointIni ();
-		// // Game.getCurrentTask ().setPointIni (new Point3D (p3dIni.x, p3dIni.y, getMaxZ3DMouse (p3dIni.x, p3dIni.y, p3dIni.z)));
-		// Game.getCurrentTask ().setPointIni (getMax3DMouse (p3dIni.x, p3dIni.y, p3dIni.z));
-		// }
-		// }
-	}
-
-
 	public static void toggleGrid () {
 		gridON = !gridON;
 
@@ -211,7 +189,7 @@ public final class MainPanel {
 
 
 	public static void toggleMiniBlocks () {
-		bMiniBlocksON = !bMiniBlocksON;
+		PlayerView.miniBlocks = !PlayerView.miniBlocks;
 		Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_FLAT, null);
 	}
 
@@ -222,14 +200,14 @@ public final class MainPanel {
 
 
 	public static void toggleItemBuildFace () {
-		if (itemBuildFace == Item.FACE_WEST) {
-			itemBuildFace = Item.FACE_NORTH;
-		} else if (itemBuildFace == Item.FACE_NORTH) {
-			itemBuildFace = Item.FACE_EAST;
-		} else if (itemBuildFace == Item.FACE_EAST) {
-			itemBuildFace = Item.FACE_SOUTH;
+		if (PlayerView.itemBuildFace == Item.FACE_WEST) {
+			PlayerView.itemBuildFace = Item.FACE_NORTH;
+		} else if (PlayerView.itemBuildFace == Item.FACE_NORTH) {
+			PlayerView.itemBuildFace = Item.FACE_EAST;
+		} else if (PlayerView.itemBuildFace == Item.FACE_EAST) {
+			PlayerView.itemBuildFace = Item.FACE_SOUTH;
 		} else {
-			itemBuildFace = Item.FACE_WEST;
+			PlayerView.itemBuildFace = Item.FACE_WEST;
 		}
 	}
 
@@ -240,7 +218,7 @@ public final class MainPanel {
 		int zView = Game.getWorld ().getView ().z;
 
 		int cellXMax = xView + (maxTilesWidthHeight / 2);
-		if (bMiniBlocksON) {
+		if (PlayerView.miniBlocks) {
 			cellXMax++;
 		}
 		if (cellXMax >= World.MAP_WIDTH) {
@@ -345,30 +323,30 @@ public final class MainPanel {
 					if (cellUnder.getTerrain ().getTerrainID () == TerrainManagerItem.TERRAIN_AIR_ID) {
 						tile = World.getTileMouseCursorAir ();
 					} else {
-						boolean bAux = bMiniBlocksON;
+						boolean bAux = PlayerView.miniBlocks;
 						if (pointTileMouse.z != zView) {
-							bMiniBlocksON = false;
+							PlayerView.miniBlocks = false;
 						}
 						tile = World.getTileMouseCursor (cell.isDiscovered () && cell.isMined ());
 						if (pointTileMouse.z != zView) {
-							bMiniBlocksON = bAux;
+							PlayerView.miniBlocks = bAux;
 						}
 					}
 				} else {
-					boolean bAux = bMiniBlocksON;
+					boolean bAux = PlayerView.miniBlocks;
 					if (pointTileMouse.z != zView) {
-						bMiniBlocksON = false;
+						PlayerView.miniBlocks = false;
 					}
 					tile = World.getTileMouseCursor (cell.isDiscovered () && cell.isMined ());
 					if (pointTileMouse.z != zView) {
-						bMiniBlocksON = bAux;
+						PlayerView.miniBlocks = bAux;
 					}
 				}
 				currentTextureID = UtilsGL.setTexture (tile, currentTextureID);
 				UtilsGL.drawTextureZ (iXGeneral, iYGeneral, iXGeneral + tile.getTileWidth (), iYGeneral + tile.getTileHeight (), tile.getTileSetTexX0 (), tile.getTileSetTexY0 (), tile.getTileSetTexX1 (), tile.getTileSetTexY1 (), Cell.getDepth (pointTileMouse.x, pointTileMouse.y, pointTileMouse.z));
 
 				// Mouse 2D, arrows pointing down
-				if (!tDMouseON && Game.isMouse2DCubesON ()) {
+				if (!PlayerView.mouse3D && Game.isMouse2DCubesON ()) {
 					int iZ = pointTileMouse.z;
 
 					tile = MOUSE_3D_TILE;
@@ -403,7 +381,7 @@ public final class MainPanel {
 					}
 				}
 
-				if (tDMouseON) {
+				if (PlayerView.mouse3D) {
 					// Level number in the regular mouse
 					int iLevel = World.MAP_NUM_LEVELS_OUTSIDE - pointTileMouse.z;
 					String sLevel = Integer.toString (iLevel);
@@ -486,13 +464,13 @@ public final class MainPanel {
 					// Terreno
 					if (!cell.isDiscovered () || !cell.isMined ()) {
 						if (cell.isDiscovered ()) {
-							if (bMiniBlocksON && zLevelOffset == 0) {
+							if (PlayerView.miniBlocks && zLevelOffset == 0) {
 								tile = TerrainManager.getBlockByID (cell.getTerrain ().getTerrainID ());
 							} else {
 								tile = TerrainManager.getTileByTileID (cell.getTerrain ().getTerrainTileID ());
 							}
 						} else {
-							if (bMiniBlocksON && zLevelOffset == 0) {
+							if (PlayerView.miniBlocks && zLevelOffset == 0) {
 								tile = World.getTileUnknownMini ();
 							} else {
 								tile = World.getTileUnknown ();
@@ -521,7 +499,7 @@ public final class MainPanel {
 						currentTextureID = renderAllTerrains (zView + 1, i + 1, i + 1, j - 1, j - 1, iBaseXGeneral, iBaseYGeneral + (Tile.TERRAIN_ICON_WIDTH / 2), null, (zLevelOffset + 1), currentTextureID);
 					}
 				} else {
-					if (bMiniBlocksON && zLevelOffset == 0) {
+					if (PlayerView.miniBlocks && zLevelOffset == 0) {
 						if (zView < (World.MAP_DEPTH - 1)) {
 							currentTextureID = renderAllTerrains (zView + 1, i + 1, i + 1, j - 1, j - 1, iBaseXGeneral, iBaseYGeneral + (Tile.TERRAIN_ICON_WIDTH / 2), null, (zLevelOffset + 1), currentTextureID);
 						}
@@ -705,7 +683,7 @@ public final class MainPanel {
 						currentTextureID = renderAllEntities (zView + 1, i + 1, i + 1, j - 1, j - 1, iBaseXGeneral, iBaseYGeneral + (Tile.TERRAIN_ICON_WIDTH / 2), null, (zLevelOffset + 1), currentTextureID);
 					}
 				} else {
-					if (bMiniBlocksON && zLevelOffset == 0) {
+					if (PlayerView.miniBlocks && zLevelOffset == 0) {
 						if (zView < (World.MAP_DEPTH - 1)) {
 							currentTextureID = renderAllEntities (zView + 1, i + 1, i + 1, j - 1, j - 1, iBaseXGeneral, iBaseYGeneral + (Tile.TERRAIN_ICON_WIDTH / 2), null, (zLevelOffset + 1), currentTextureID);
 						}
@@ -734,7 +712,7 @@ public final class MainPanel {
 					// Si la celda tiene órdenes pintamos su tile
 					if (cell.isFlagOrders ()) {
 						Tile tile;
-						if (zLevelOffset == 0 && bMiniBlocksON) {
+						if (zLevelOffset == 0 && PlayerView.miniBlocks) {
 							if (cell.isDiscovered () && cell.isMined ()) {
 								tile = World.getTileOrders (true);
 							} else {
@@ -822,10 +800,10 @@ public final class MainPanel {
 			if (Game.getCurrentState () == Game.STATE_CREATING_TASK && (Game.getCurrentTask ().getState () == Task.STATE_CREATING_ENDZONE || Game.getCurrentTask ().getState () == Task.STATE_CREATING_SINGLEPOINT)) {
 				int iXGeneral, iYGeneral;
 				int z3D;
-				if (tDMouseON && Game.getCurrentState () == Game.STATE_CREATING_TASK && Game.getCurrentTask ().getState () == Task.STATE_CREATING_ENDZONE) {
+				if (PlayerView.mouse3D && Game.getCurrentState () == Game.STATE_CREATING_TASK && Game.getCurrentTask ().getState () == Task.STATE_CREATING_ENDZONE) {
 					z3D = Game.getCurrentTask ().getPointIni ().z;
 				} else {
-					z3D = (tDMouseON) ? pointTileMouse.z : zView;
+					z3D = (PlayerView.mouse3D) ? pointTileMouse.z : zView;
 				}
 				Cell cell;
 				UtilsGL.setColor (1, 1, 1);
@@ -1051,13 +1029,13 @@ public final class MainPanel {
 							if (bDraw) {
 								if (cell.isDiscovered ()) {
 									if (bUseMouseBad) {
-										if (bMiniBlocksON && z3D == zView && !cell.isMined ()) {
+										if (PlayerView.miniBlocks && z3D == zView && !cell.isMined ()) {
 											terrainSpecialTile = World.getTileMouseCursorBADMiniBlock ();
 										} else {
 											terrainSpecialTile = World.getTileMouseCursorBAD (cell.isMined ());
 										}
 									} else {
-										if (bMiniBlocksON && z3D == zView && !cell.isMined ()) {
+										if (PlayerView.miniBlocks && z3D == zView && !cell.isMined ()) {
 											terrainSpecialTile = World.getTileMouseCursorMiniBlock ();
 										} else {
 											terrainSpecialTile = World.getTileMouseCursor (cell.isMined ());
@@ -1079,11 +1057,11 @@ public final class MainPanel {
 
 								// Arrows encima del mouse (en caso de iteming y item que se pueda rotar
 								if (bIteming && !bUseMouseBad && imi != null && imi.isCanBeRotated ()) {
-									if (itemBuildFace == Item.FACE_WEST) {
+									if (PlayerView.itemBuildFace == Item.FACE_WEST) {
 										terrainSpecialTile = MOUSE_ARROW_WEST;
-									} else if (itemBuildFace == Item.FACE_NORTH) {
+									} else if (PlayerView.itemBuildFace == Item.FACE_NORTH) {
 										terrainSpecialTile = MOUSE_ARROW_NORTH;
-									} else if (itemBuildFace == Item.FACE_EAST) {
+									} else if (PlayerView.itemBuildFace == Item.FACE_EAST) {
 										terrainSpecialTile = MOUSE_ARROW_EAST;
 									} else {
 										terrainSpecialTile = MOUSE_ARROW_SOUTH;
@@ -1245,7 +1223,7 @@ public final class MainPanel {
 				}
 			}
 
-			if (bFlatNearMouse || (bMiniBlocksON && zLevelOffset == 0)) {
+			if (bFlatNearMouse || (PlayerView.miniBlocks && zLevelOffset == 0)) {
 				Tile tileAux = ItemManager.getMiniItem (tile.getIniHeader ());
 				if (tileAux != null) {
 					tile = tileAux;
@@ -1585,7 +1563,7 @@ public final class MainPanel {
 //						iXSpecific = iXGeneral + (int) le.getPositionOffset ().x;
 						iXSpecific = iXGeneral;
 					}
-					iXSpecific = iXSpecific + (le.getTileWidth () / 2) - le.getDamageAnimationTextWidth () / 2;
+					iXSpecific = iXSpecific + (le.getTileWidth () / 2) - UtilFont.getWidth (le.getDamageAnimationText ()) / 2;
 					iYSpecific = iYGeneral - (le.getTileHeight () - Tile.TERRAIN_ICON_HEIGHT) + (int) le.getPositionOffset ().y - 4 * (LivingEntity.DAMAGE_ANIMATION_FPS - le.getDamageAnimationCounter ());
 
 					currentTextureID = UtilsGL.setTexture (-1, Game.TEXTURE_FONT_ID);
@@ -1853,7 +1831,7 @@ public final class MainPanel {
 	private static void renderTooltip (int x, int y, Point3D pointTileMouse) {
 		Cell cell;
 		// int iZ3D;
-		// if (tDMouseON) {
+		// if (PlayerView.mouse3D) {
 		// // iZ3D = getMaxZ3DMouse (pointTileMouse.x, pointTileMouse.y, pointTileMouse.z);
 		// // cell = World.getCell (pointTileMouse.x, pointTileMouse.y, iZ3D);
 		// cell = World.getCell (getMax3DMouse (pointTileMouse.x, pointTileMouse.y, pointTileMouse.z));
@@ -2208,12 +2186,13 @@ public final class MainPanel {
 		}
 
 		if (Game.getCurrentState () == Game.STATE_CREATING_TASK) {
-			// if (tDMouseON) {
+			// if (PlayerView.mouse3D) {
 			// //Game.getCurrentTask ().setPoint (new Point3D (p3d.x, p3d.y, getMaxZ3DMouse (p3d.x, p3d.y, p3d.z)));
 			// Game.getCurrentTask ().setPoint (getMax3DMouse (p3d.x, p3d.y, p3d.z));
 			// } else {
 			// Game.getCurrentTask ().setPoint (p3d);
 			// }
+			PlayerView.repeatTask = Input.isShiftDown ();
 			Game.getCurrentTask ().setPoint (p3d);
 		}
 	}
@@ -2234,7 +2213,7 @@ public final class MainPanel {
 		Point offset = getCellOffset (x, y);
 		Point3D pointTileMouse = new Point3D (xView + offset.x, yView + offset.y, zView);
 
-		if (tDMouseON) {
+		if (PlayerView.mouse3D) {
 			pointTileMouse = getMax3DMouse (pointTileMouse.x, pointTileMouse.y, pointTileMouse.z);
 		} else {
 			if (pointTileMouse.x < 0 || pointTileMouse.x >= World.MAP_WIDTH || pointTileMouse.y < 0 || pointTileMouse.y >= World.MAP_HEIGHT) {

@@ -34,12 +34,6 @@ import xaos.generator.ItemGenerator;
 import xaos.generator.LivingEntityGenerator;
 import xaos.generator.MapGenerator;
 import xaos.main.GameView.MessageType;
-import xaos.panels.CommandPanel;
-import xaos.panels.MainPanel;
-import xaos.panels.UIPanel;
-import xaos.panels.menus.SmartMenu;
-import xaos.platform.Keys;
-import xaos.platform.Window;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
 import xaos.tasks.TaskManager;
@@ -80,11 +74,8 @@ import xaos.utils.Messages;
 import xaos.utils.Names;
 import xaos.utils.Point3D;
 import xaos.utils.Point3DShort;
-import xaos.utils.UtilFont;
 import xaos.utils.Utils;
-import xaos.utils.UtilsGL;
 import xaos.utils.UtilsIniHeaders;
-import xaos.utils.UtilsKeyboard;
 import xaos.zones.Zone;
 import xaos.zones.ZoneHeroRoom;
 import xaos.zones.ZoneManager;
@@ -206,7 +197,6 @@ public final class World implements Externalizable {
 	private String campaignID;
 	private String missionID;
 
-	private transient static int maxDemoDays;
 
 
 	public World () {
@@ -1578,21 +1568,11 @@ public final class World implements Externalizable {
 		tileUnknownMini.changeGraphic ("unknown_block"); //$NON-NLS-1$
 		tileWater = new Water ();
 
-		// Demo
-		maxDemoDays = 0;
-		for (int i = 1; i < 4; i++) {
-			maxDemoDays += i;
-		}
-
 		tileLava = new Lava ();
 		tileOrders = new Orders ();
 		tileRedCross = new RedCross ();
 		tileStockpile = new StockpileTile ();
 		tilePatrolMark = new Tile ("patrolmark"); //$NON-NLS-1$
-
-		for (int i = -1; i < 6; i++) {
-			maxDemoDays += i;
-		}
 
 		tileCitizenEating = new CitEating ();
 		tileCitizenSleeping = new CitSleeping ();
@@ -1604,23 +1584,6 @@ public final class World implements Externalizable {
 	 * Next turn
 	 */
 	public void nextTurn () {
-		// Cursores (si no está sacando el panel de typing)
-		if (UIPanel.typingPanel == null) {
-			if (Game.isPauseMenuOpen ()) {
-				// The map stays where it is behind the menu
-			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_UP)) {
-				keyPressed (Keys.NONE, UtilsKeyboard.FN_UP);
-			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_DOWN)) {
-				keyPressed (Keys.NONE, UtilsKeyboard.FN_DOWN);
-			}
-
-			if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_LEFT)) {
-				keyPressed (Keys.NONE, UtilsKeyboard.FN_LEFT);
-			} else if (UtilsKeyboard.isFNKeyDown (UtilsKeyboard.FN_RIGHT)) {
-				keyPressed (Keys.NONE, UtilsKeyboard.FN_RIGHT);
-			}
-		}
-
 		updateNextFrameTurn ();
 		// Preparado para el siguiente turno?
 		if (!isReadyForNextTurn ()) {
@@ -1638,15 +1601,6 @@ public final class World implements Externalizable {
 		// setReadyForNextTurn (true);
 		// setReadyForNextTurnTasks (true);
 		// }
-		// Demo version, codificado de forma rara para evitar que se toque con un editor hexadecimal o así
-		if (TownsProperties.DEMO_VERSION && (date.getDay () > maxDemoDays || date.getMonth () > 1 || date.getYear () > 1)) {
-			if (Game.getCurrentState () == Game.STATE_CREATING_TASK) {
-				Game.deleteCurrentTask ();
-			}
-			CommandPanel.executeCommand (CommandPanel.COMMAND_EXIT_TO_MAIN_MENU_NOSAVE, null, null, null, null, 0);
-			return;
-		}
-
 		// Fecha
 		turn++;
 		if (turn >= TIME_MODIFIER_DAY) {
@@ -1660,15 +1614,7 @@ public final class World implements Externalizable {
 				if ((currentAutosaveDays % iSave) == 0) {
 					String sText = Messages.getString ("World.18"); //$NON-NLS-1$
 					GameEvents.message (MessageType.SYSTEM, sText, ColorGL.YELLOW);
-
-					// Text on top
-					// Para que no parezca que el juego se lagea
-					Game.render ();
-					UtilsGL.begin (Game.TEXTURE_FONT_ID);
-					UtilsGL.drawStringWithBorder (sText, MainPanel.renderWidth / 2 - UtilFont.getWidth (sText) / 2, MainPanel.renderHeight / 2 - UtilFont.MAX_HEIGHT / 2, ColorGL.YELLOW, ColorGL.BLACK);
-					Window.showNow ();
-
-					CommandPanel.executeCommand (CommandPanel.COMMAND_SAVE, null, null, null, null, 0);
+					GameEvents.autosave (sText);
 					currentAutosaveDays = 0;
 				}
 			}
@@ -3215,111 +3161,6 @@ public final class World implements Externalizable {
 	// }
 	// }
 	// }
-	public void keyPressed (int tecla, int fn) {
-		// if (tecla == Keys.W || tecla == Keys.S || tecla == Keys.A || tecla == Keys.D || tecla == Keys.UP || tecla == Keys.DOWN || tecla == Keys.LEFT || tecla == Keys.RIGHT) {
-		if (fn == UtilsKeyboard.FN_UP || fn == UtilsKeyboard.FN_DOWN || fn == UtilsKeyboard.FN_LEFT || fn == UtilsKeyboard.FN_RIGHT) {
-			// Cursores
-			int y = getView ().y;
-			int x = getView ().x;
-			if (fn == UtilsKeyboard.FN_UP) {
-				y--;
-				x++;
-			} else if (fn == UtilsKeyboard.FN_DOWN) {
-				y++;
-				x--;
-			} else if (fn == UtilsKeyboard.FN_LEFT) {
-				y--;
-				x--;
-			} else {
-				// Right
-				y++;
-				x++;
-			}
-
-			if (x >= 0 && y >= 0 && x < MAP_WIDTH && y < MAP_HEIGHT) {
-				setView (x, y);
-
-				// Tutorial flow
-				if (fn == UtilsKeyboard.FN_UP) {
-					Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_WASD, TutorialTrigger.WASD_UP, null);
-				} else if (fn == UtilsKeyboard.FN_DOWN) {
-					Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_WASD, TutorialTrigger.WASD_DOWN, null);
-				} else if (fn == UtilsKeyboard.FN_LEFT) {
-					Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_WASD, TutorialTrigger.WASD_LEFT, null);
-				} else {
-					Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_WASD, TutorialTrigger.WASD_RIGHT, null);
-				}
-			}
-		} else if (fn == UtilsKeyboard.FN_PAUSE) { // Pause
-			Game.togglePause (true);
-
-			// Tutorial flow
-			Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_PAUSE, null);
-		} else if (tecla == Keys.ESCAPE) { // Cancelar tarea
-			if (Game.getCurrentState () == Game.STATE_CREATING_TASK) {
-				Game.deleteCurrentTask ();
-			} else if (Game.getCurrentState () == Game.STATE_SHOWING_CONTEXT_MENU) {
-				Game.deleteCurrentContextMenu ();
-			} else {
-				if (!UIPanel.keyPressed (tecla)) {
-					if (Game.getCurrentState () == Game.STATE_NO_STATE) {
-						// Menu
-						CommandPanel.executeCommand (CommandPanel.COMMAND_BACK, null, null, null, null, 0);
-					}
-				}
-			}
-		} else if (fn == UtilsKeyboard.FN_LEVEL_UP) { // Sube level
-			CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_UP, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_LEVEL_DOWN) { // Baja level
-			CommandPanel.executeCommand (CommandPanel.COMMAND_LEVEL_DOWN, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_NEXT_CITIZEN) { // Siguiente aldeano
-			CommandPanel.executeCommand (CommandPanel.COMMAND_NEXT_CITIZEN, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_PREVIOUS_CITIZEN) { // Anterior aldeano
-			CommandPanel.executeCommand (CommandPanel.COMMAND_PREVIOUS_CITIZEN, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_NEXT_SOLDIER) { // Siguiente soldado
-			CommandPanel.executeCommand (CommandPanel.COMMAND_NEXT_SOLDIER, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_PREVIOUS_SOLDIER) { // Anterior soldado
-			CommandPanel.executeCommand (CommandPanel.COMMAND_PREVIOUS_SOLDIER, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_NEXT_HERO) { // Siguiente héroe
-			CommandPanel.executeCommand (CommandPanel.COMMAND_NEXT_HERO, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_PREVIOUS_HERO) { // Anterior héroe
-			CommandPanel.executeCommand (CommandPanel.COMMAND_PREVIOUS_HERO, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_TOGGLE_MINIBLOCKS) { // Miniblocks
-			CommandPanel.executeCommand (CommandPanel.COMMAND_MINIBLOCKS, null, null, null, null, 0);
-		} else if (fn == UtilsKeyboard.FN_BOT_1) { // Bottom 1
-			executeBottomMenu (1);
-		} else if (fn == UtilsKeyboard.FN_BOT_2) { // Bottom 2
-			executeBottomMenu (2);
-		} else if (fn == UtilsKeyboard.FN_BOT_3) { // Bottom 2
-			executeBottomMenu (3);
-		} else if (fn == UtilsKeyboard.FN_BOT_4) { // Bottom 2
-			executeBottomMenu (4);
-		} else if (fn == UtilsKeyboard.FN_BOT_5) { // Bottom 2
-			executeBottomMenu (5);
-		} else if (fn == UtilsKeyboard.FN_BOT_6) { // Bottom 2
-			executeBottomMenu (6);
-		} else if (fn == UtilsKeyboard.FN_BOT_7) { // Bottom 2
-			executeBottomMenu (7);
-		} else if (fn == UtilsKeyboard.FN_BOT_8) { // Bottom 2
-			executeBottomMenu (8);
-		} else if (fn == UtilsKeyboard.FN_BOT_9) { // Bottom 2
-			executeBottomMenu (9);
-		} else if (fn == UtilsKeyboard.FN_BOT_10) { // Bottom 2
-			executeBottomMenu (10);
-		}
-	}
-
-
-	private void executeBottomMenu (int iIndex) {
-		SmartMenu smMenu = Game.getPanelUI ().getCurrentMenu ();
-		if (smMenu != null) {
-			ArrayList<SmartMenu> smItems = smMenu.getItems ();
-			if (smItems != null && smItems.size () >= iIndex) {
-				SmartMenu smItem = smItems.get (iIndex - 1);
-				CommandPanel.executeCommand (smItem.getCommand (), smItem.getParameter (), smItem.getParameter2 (), smItem.getDirectCoordinates (), smItem.getIcon (), smItem.getIconType ());
-			}
-		}
-	}
 
 
 	public static Tile getTileMouseCursor (boolean bMined) {

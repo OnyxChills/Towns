@@ -27,6 +27,7 @@ import xaos.effects.EffectManager;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.PlayerView;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.context.ContainerMenu;
@@ -1693,11 +1694,11 @@ public final class UIPanel {
 		drawTile (tileIconCoins, tileIconCoinsPoint.x - iTownsCoinsWidth / 2 - tileIconCoins.getTileWidth () / 2, tileIconCoinsPoint.y, false);
 
 		// Icons (miniblock + grid + settings + flat mouse + 3d mouse)
-		iCurrentTexture = UtilsGL.setTexture (MainPanel.bMiniBlocksON ? tileIconMiniblocksON : tileIconMiniblocks, iCurrentTexture);
+		iCurrentTexture = UtilsGL.setTexture (PlayerView.miniBlocks ? tileIconMiniblocksON : tileIconMiniblocks, iCurrentTexture);
 		if (tutorialFlow != null && tutorialFlow.isBlinkMiniFlat ()) {
 			UtilsGL.setColorRed ();
 		}
-		drawTile (MainPanel.bMiniBlocksON ? tileIconMiniblocksON : tileIconMiniblocks, iconMiniblocksPoint, (mousePanel == MOUSE_ICON_MINIBLOCKS));
+		drawTile (PlayerView.miniBlocks ? tileIconMiniblocksON : tileIconMiniblocks, iconMiniblocksPoint, (mousePanel == MOUSE_ICON_MINIBLOCKS));
 		if (tutorialFlow != null && tutorialFlow.isBlinkMiniFlat ()) {
 			UtilsGL.unsetColor ();
 		}
@@ -1729,7 +1730,7 @@ public final class UIPanel {
 		if (tutorialFlow != null && tutorialFlow.isBlinkMini3DMouse ()) {
 			UtilsGL.setColorRed ();
 		}
-		drawTile (MainPanel.tDMouseON ? tileIcon3DMouseON : tileIcon3DMouse, icon3DMousePoint, (mousePanel == MOUSE_ICON_3DMOUSE));
+		drawTile (PlayerView.mouse3D ? tileIcon3DMouseON : tileIcon3DMouse, icon3DMousePoint, (mousePanel == MOUSE_ICON_3DMOUSE));
 		if (tutorialFlow != null && tutorialFlow.isBlinkMini3DMouse ()) {
 			UtilsGL.unsetColor ();
 		}
@@ -8179,7 +8180,7 @@ public final class UIPanel {
 			return;
 		}
 		if (iPanel == MOUSE_ICON_3DMOUSE) {
-			MainPanel.toggle3DMouse ();
+			PlayerView.toggle3DMouse ();
 			UtilsAL.play (UtilsAL.SOURCE_FX_CLICK);
 			return;
 		}

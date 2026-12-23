@@ -19,10 +19,12 @@ import xaos.data.Types;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.PlayerView;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
 import xaos.panels.menus.OptionsMenu;
 import xaos.panels.menus.SmartMenu;
+import xaos.platform.Input;
 import xaos.platform.Window;
 import xaos.stockpiles.Stockpile;
 import xaos.tasks.Task;
@@ -258,6 +260,7 @@ public final class CommandPanel {
      * @param sCommand command code
      */
     public static void executeCommand(String sCommand, String sParameter, String sParameter2, Point3D p3dDirect, Tile tile, int iconType) {
+        PlayerView.repeatTask = Input.isShiftDown();
         if (sCommand != null) {
             if (sCommand.equals(COMMAND_BACK)) {
                 if (currentMenu.getParent() != null) {
