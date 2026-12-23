@@ -19,6 +19,8 @@ import xaos.data.Types;
 import xaos.events.EventManager;
 import xaos.events.EventManagerItem;
 import xaos.main.Game;
+import xaos.main.GameEvents;
+import xaos.main.GameView.MessageType;
 import xaos.main.PlayerView;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
@@ -44,6 +46,7 @@ import xaos.utils.Date;
 import xaos.utils.Log;
 import xaos.utils.Messages;
 import xaos.utils.Point3D;
+import xaos.utils.Point3DShort;
 import xaos.utils.Utils;
 import xaos.utils.UtilsAL;
 import xaos.utils.UtilsGL;
@@ -200,6 +203,9 @@ public final class CommandPanel {
     public static final String COMMAND_TEST6 = "TEST6"; //$NON-NLS-1$
     public static final String COMMAND_TEST7 = "TEST7"; //$NON-NLS-1$
     public static final String COMMAND_TEST_RAID = "TEST_RAID"; //$NON-NLS-1$
+    public static final String COMMAND_TEST_HERO = "TEST_HERO"; //$NON-NLS-1$
+
+    private static final int TEST_HERO_COINS = 100;
 
     // Bounties
     public static final String COMMAND_BOUNTY_OFFER = "BOUNTYOFFER"; //$NON-NLS-1$
@@ -234,7 +240,7 @@ public final class CommandPanel {
     }
 
     /**
-     * Raids to start by hand, only for tests. The second parameter of the
+     * Raids and heroes to bring by hand, only for tests. The second parameter of the
      * command is empty for small raids, or the days to add to the town's age
      */
     private static SmartMenu createRaidMenu(SmartMenu mainMenu) {
@@ -244,6 +250,7 @@ public final class CommandPanel {
         menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.15"), null, COMMAND_TEST_RAID, Byte.toString(SiegeData.SIEGE_ROBBERY))); //$NON-NLS-1$
         menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.16"), null, COMMAND_TEST_RAID, sStandard, "0")); //$NON-NLS-1$ //$NON-NLS-2$
         menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.17"), null, COMMAND_TEST_RAID, sStandard, Integer.toString(Date.DAYS_PER_MONTH * Date.MONTHS_PER_YEAR))); //$NON-NLS-1$
+        menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.TestHero", TEST_HERO_COINS), null, COMMAND_TEST_HERO, null)); //$NON-NLS-1$
         menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, null, null, null, null));
         menuRaid.addItem(new SmartMenu(SmartMenu.TYPE_ITEM, Messages.getString("CommandPanel.5"), null, COMMAND_BACK, null)); //$NON-NLS-1$
         return menuRaid;
@@ -256,6 +263,20 @@ public final class CommandPanel {
         } else {
             MessagesPanel.addMessage(MessagesPanel.TYPE_SYSTEM, Messages.getString("CommandPanel.19")); //$NON-NLS-1$
         }
+    }
+
+    /**
+     * A hero for a town that has none yet, with coins to offer a bounty
+     */
+    private static void bringTestHero() {
+        if (World.getCitizenIDs().isEmpty()) {
+            return;
+        }
+        Point3DShort p3d = World.getLivingEntityByID(World.getCitizenIDs().get(0)).getCoordinates();
+        LivingEntityManagerItem lemi = LivingEntityManager.getRandomItemByType(LivingEntity.TYPE_HERO);
+        Hero hero = (Hero) World.addNewLiving(lemi.getIniHeader(), LivingEntity.TYPE_HERO, true, p3d.x, p3d.y, p3d.z, true);
+        Game.getWorld().setCoins(Game.getWorld().getCoins() + TEST_HERO_COINS);
+        GameEvents.message(MessageType.HEROES, hero.getCitizenData().getFullName() + Messages.getString("World.15"), ColorGL.GREEN, p3d, hero.getID()); //$NON-NLS-1$
     }
 
     /**
@@ -927,6 +948,8 @@ public final class CommandPanel {
 
                 // Tutorial flow
                 Game.updateTutorialFlow (TutorialTrigger.TYPE_INT_ICONHIT, TutorialTrigger.ICON_INT_SETTINGS, null);
+            } else if (sCommand.equals(COMMAND_TEST_HERO)) {
+                bringTestHero();
             } else if (sCommand.equals(COMMAND_TEST_RAID)) {
                 startTestRaid(Byte.parseByte(sParameter), sParameter2 == null, sParameter2 == null ? 0 : Integer.parseInt(sParameter2));
             } else if (sCommand.equals(COMMAND_EXIT_TO_MAIN_MENU_SAVE)) {
