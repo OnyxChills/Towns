@@ -645,6 +645,10 @@ public final class Game implements Window.Content {
 			}
 		}
 
+		if (!bNewGame && missionData != null) {
+			missionData.restoreTutorialTiles (CampaignManager.getMission (sCampaignID, sMissionID));
+		}
+
 		// Update flow? In case the current flow doesn't have a trigger
 		updateTutorialFlow (TutorialTrigger.TYPE_INT_NONE, 0, null);
 

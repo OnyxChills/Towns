@@ -116,6 +116,22 @@ public class MissionData implements Externalizable {
 	}
 
 
+	/**
+	 * Saves don't hold the little pictures of the tutorial, so they come from the
+	 * campaign again
+	 * 
+	 * @param original the mission as it is in the campaign, or null
+	 */
+	public void restoreTutorialTiles (MissionData original) {
+		if (original == null || original.tutorialFlows.size () != tutorialFlows.size ()) {
+			return;
+		}
+		for (int i = 0; i < tutorialFlows.size (); i++) {
+			tutorialFlows.get (i).setTile (original.tutorialFlows.get (i).getTile ());
+		}
+	}
+
+
 	public void readExternal (ObjectInput in) throws IOException, ClassNotFoundException {
 		id = (String) in.readObject ();
 		name = (String) in.readObject ();
