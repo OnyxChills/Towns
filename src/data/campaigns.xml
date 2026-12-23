@@ -264,7 +264,7 @@
 					<title esES="Talar">Chop</title>
 					<text esES="Excelente, puedo ver un pueblo próspero contigo a cargo.">Excellent, I can already see us having a prosperous town with you in charge.</text>
 					<text esES="Vamos a empezar a crearlo, ok? Lo primero que vamos a necesitar es madera.">Let's start building a little town, shall we? The very first thing we would need is to have some wood.</text>
-					<text esES="Tala unos cuantos árboles pulsando en el icono de la hacha en la barra de acciones inferior, después pulsa y arrastra el ratón por encima de un grupo de árboles. Siéntate y observa como los aldeanos los talan.">Chop down a few trees by clicking on the axe icon in the lower actions bar, and then click and drag the mouse over a group of trees. Sit and watch as your citizens chop down the designated trees.</text>
+					<text esES="Tala unos cuantos árboles pulsando en el icono de la hacha en la barra de acciones inferior, después pulsa en una esquina de un grupo de árboles y luego en la esquina opuesta. Siéntate y observa como los aldeanos los talan.">Chop down a few trees by clicking on the axe icon in the lower actions bar, then click one corner of a group of trees, and then the opposite corner. Sit and watch as your citizens chop down the designated trees.</text>
 					<tile>jadeon</tile>
 
 					<blinkBottom>chop</blinkBottom>

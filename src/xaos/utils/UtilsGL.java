@@ -300,6 +300,14 @@ public final class UtilsGL {
 
 
 	public static void drawStringZ (String sMessage, int x, int y, ColorGL color, int z) {
+		drawStringZ (sMessage, x, y, color, z, 1);
+	}
+
+
+	/**
+	 * @param size 1 for the normal size of the font
+	 */
+	public static void drawStringZ (String sMessage, int x, int y, ColorGL color, int z, float size) {
 		if (sMessage == null) {
 			return;
 		}
@@ -318,10 +326,10 @@ public final class UtilsGL {
 			}
 
 			// Whole screen pixels, or the text would be blurry
-			float x0 = snap (penX + cd.xOffset);
-			float y0 = snap (y + cd.yOffset);
-			drawCharZ (x0, y0, x0 + cd.width, y0 + cd.height, cd, z);
-			penX += cd.xAdvance;
+			float x0 = snap (penX + cd.xOffset * size);
+			float y0 = snap (y + cd.yOffset * size);
+			drawCharZ (x0, y0, x0 + cd.width * size, y0 + cd.height * size, cd, z);
+			penX += cd.xAdvance * size;
 		}
 		setColor (1, 1, 1);
 	}

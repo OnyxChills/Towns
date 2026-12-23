@@ -1563,11 +1563,14 @@ public final class MainPanel {
 //						iXSpecific = iXGeneral + (int) le.getPositionOffset ().x;
 						iXSpecific = iXGeneral;
 					}
-					iXSpecific = iXSpecific + (le.getTileWidth () / 2) - UtilFont.getWidth (le.getDamageAnimationText ()) / 2;
+					// As large as the rest of the text when the map is zoomed out, or nobody could read it
+					float textSize = Math.max (1, 100f / zoomPercent);
+					iXSpecific = iXSpecific + (le.getTileWidth () / 2) - Math.round (UtilFont.getWidth (le.getDamageAnimationText ()) * textSize / 2);
 					iYSpecific = iYGeneral - (le.getTileHeight () - Tile.TERRAIN_ICON_HEIGHT) + (int) le.getPositionOffset ().y - 4 * (LivingEntity.DAMAGE_ANIMATION_FPS - le.getDamageAnimationCounter ());
+					iYSpecific -= Math.round (UtilFont.MAX_HEIGHT * (textSize - 1));
 
 					currentTextureID = UtilsGL.setTexture (-1, Game.TEXTURE_FONT_ID);
-					UtilsGL.drawStringZ (le.getDamageAnimationText (), iXSpecific, iYSpecific, ColorGL.RED, iDepth);
+					UtilsGL.drawStringZ (le.getDamageAnimationText (), iXSpecific, iYSpecific, ColorGL.RED, iDepth, textSize);
 
 				}
 			}
