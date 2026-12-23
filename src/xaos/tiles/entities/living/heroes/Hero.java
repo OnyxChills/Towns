@@ -1,12 +1,10 @@
 package xaos.tiles.entities.living.heroes;
 
-import java.awt.Color;
 import java.io.Externalizable;
 import java.io.IOException;
 import java.io.ObjectInput;
 import java.io.ObjectOutput;
 import java.util.ArrayList;
-import xaos.TownsProperties;
 
 import xaos.data.CitizenData;
 import xaos.data.EventData;
@@ -20,7 +18,6 @@ import xaos.main.Game;
 import xaos.main.GameEvents;
 import xaos.main.GameView.MessageType;
 import xaos.main.World;
-import xaos.panels.menus.SmartMenu;
 import xaos.skills.SkillEffectItem;
 import xaos.skills.SkillManager;
 import xaos.skills.SkillManagerItem;
@@ -1052,61 +1049,6 @@ public class Hero extends LivingEntity implements Externalizable {
                 getHeroData().setHeroTask(new HeroTask(HeroTask.TASK_RAGE));
 
                 GameEvents.message(MessageType.HEROES, getCitizenData().getFullName() + Messages.getString("Hero.2"), ColorGL.RED, getCoordinates(), getID()); //$NON-NLS-1$
-            }
-        }
-    }
-
-    /**
-     * Fills a contextual menú refering heros of a cell
-     *
-     * @param cell
-     * @param sm
-     */
-    public static void fillMenu(Cell cell, SmartMenu sm) {
-        Point3DShort p3d = cell.getCoordinates();
-        if (cell.containsSpecificLiving(TYPE_HERO) != null) {
-            Hero hero;
-            LivingEntity le;
-            LivingEntityManagerItem lemi;
-            ArrayList<LivingEntity> alLivings = cell.getLivings();
-            if (alLivings != null) {
-                for (int i = 0; i < alLivings.size(); i++) {
-                    le = alLivings.get(i);
-                    lemi = LivingEntityManager.getItem(le.getIniHeader());
-                    if (lemi.getType() == TYPE_HERO) {
-                        hero = (Hero) le;
-                        // Debug
-                        if (TownsProperties.DEBUG_MODE) {
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, "Task ID: " + hero.getHeroData().getHeroTask().getTaskID(), null, null, null, null, p3d.toPoint3D())); //$NON-NLS-1$
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, "Exploring counter: " + hero.getHeroData().getExploringCounter(), null, null, null, null, p3d.toPoint3D())); //$NON-NLS-1$
-                        }
-
-                        // Información del héroe
-                        sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, hero.getCitizenData().getFullName(), null, null, null, null, null, Color.YELLOW));
-                        sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, Messages.getString("Hero.4") + hero.getHeroData().getLevel() + " (" + hero.getHeroData().getXp() + Messages.getString("Hero.5") + hero.getHeroData().getXpPCT() + "%)", null, null, null)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
-                        sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, hero.getLivingEntityData().toString(), null, null, null));
-                        MilitaryItem mi = hero.getEquippedData().getHead();
-                        if (mi != null) {
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mi.getTileName(), null, null, null, null, null, Color.GRAY));
-                        }
-                        mi = hero.getEquippedData().getBody();
-                        if (mi != null) {
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mi.getTileName(), null, null, null, null, null, Color.GRAY));
-                        }
-                        mi = hero.getEquippedData().getLegs();
-                        if (mi != null) {
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mi.getTileName(), null, null, null, null, null, Color.GRAY));
-                        }
-                        mi = hero.getEquippedData().getFeet();
-                        if (mi != null) {
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mi.getTileName(), null, null, null, null, null, Color.GRAY));
-                        }
-                        mi = hero.getEquippedData().getWeapon();
-                        if (mi != null) {
-                            sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mi.getTileName(), null, null, null, null, null, Color.GRAY));
-                        }
-                    }
-                }
             }
         }
     }

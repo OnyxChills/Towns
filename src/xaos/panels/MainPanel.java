@@ -20,6 +20,12 @@ import xaos.effects.EffectManager;
 import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
+import xaos.panels.menus.context.BuildingMenu;
+import xaos.panels.menus.context.ItemMenu;
+import xaos.panels.menus.context.LivingEntityMenu;
+import xaos.panels.menus.context.StockpileMenu;
+import xaos.panels.menus.context.TerrainMenu;
+import xaos.panels.menus.context.ZoneMenu;
 import xaos.panels.menus.SmartMenu;
 import xaos.platform.Renderer;
 import xaos.stockpiles.Stockpile;
@@ -2342,22 +2348,22 @@ public final class MainPanel {
 
 		if (cell.isDiscovered ()) {
 			// LIVINGS
-			LivingEntity.fillMenu (cell, sm);
+			LivingEntityMenu.fillMenu (cell, sm);
 
 			// TERRAIN
-			Terrain.fillMenu (cell, sm);
+			TerrainMenu.fillMenu (cell, sm);
 
 			// EDIFICIOS
-			Building.fillMenu (cell, sm);
+			BuildingMenu.fillMenu (cell, sm);
 
 			// ITEMS
-			Item.fillMenu (cell, sm);
+			ItemMenu.fillMenu (cell, sm);
 
 			// STOCKPILES
-			Stockpile.fillMenu (cell, sm);
+			StockpileMenu.fillMenu (cell, sm);
 
 			// ZONES
-			Zone.fillMenu (cell, sm);
+			ZoneMenu.fillMenu (cell, sm);
 		}
 
 		// Debug
