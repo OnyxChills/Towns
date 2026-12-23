@@ -29,6 +29,9 @@ import xaos.events.EventManagerItem;
 import xaos.main.Game;
 import xaos.main.World;
 import xaos.panels.menus.ContextMenu;
+import xaos.panels.menus.context.ContainerMenu;
+import xaos.panels.menus.context.ProfessionsMenu;
+import xaos.panels.menus.context.StockpileMenu;
 import xaos.panels.menus.SmartMenu;
 import xaos.platform.Input;
 import xaos.platform.Keys;
@@ -6847,11 +6850,11 @@ public final class UIPanel {
 						CommandPanel.executeCommand (menuAux.getCommand (), menuAux.getParameter (), menuAux.getParameter2 (), menuAux.getDirectCoordinates (), null, SmartMenu.ICON_TYPE_ITEM);
 						// Regeneramos el menu
 						if (professionsPanelIsCitizen) {
-							if (!ActionPriorityManager.regenerateProfessionsPanelMenu (menuProfessions, professionsPanelCitizenOrGroupIDActive)) {
+							if (!ProfessionsMenu.regenerateProfessionsPanelMenu (menuProfessions, professionsPanelCitizenOrGroupIDActive)) {
 								setProfessionsPanelActive (-1, false);
 							}
 						} else {
-							if (!ActionPriorityManager.regenerateJobGroupPanelMenu (menuProfessions, professionsPanelCitizenOrGroupIDActive)) {
+							if (!ProfessionsMenu.regenerateJobGroupPanelMenu (menuProfessions, professionsPanelCitizenOrGroupIDActive)) {
 								setProfessionsPanelActive (-1, false);
 							}
 						}
@@ -7024,12 +7027,12 @@ public final class UIPanel {
 						// Regeneramos el menu
 						if (isPilePanelIsContainer ()) {
 							// Container
-							if (!Container.regenerateContainerPanelMenu (pilePanelPileContainerIDActive, menuPile)) {
+							if (!ContainerMenu.regenerateContainerPanelMenu (pilePanelPileContainerIDActive, menuPile)) {
 								setPilePanelActive (-1, false);
 							}
 						} else {
 							// Pila
-							if (!Stockpile.regeneratePilePanelMenu (pilePanelPileContainerIDActive, menuPile)) {
+							if (!StockpileMenu.regeneratePilePanelMenu (pilePanelPileContainerIDActive, menuPile)) {
 								setPilePanelActive (-1, false);
 							}
 						}
@@ -8576,14 +8579,14 @@ public final class UIPanel {
 
 			// Creamos el menú
 			if (isContainer) {
-				menuPile = Container.createContainerMenu (iPileContainerID);
+				menuPile = ContainerMenu.createContainerMenu (iPileContainerID);
 
 				if (menuPile != null) {
 					Container container = Game.getWorld ().getContainer (iPileContainerID);
 					pilePanelIsLocked = container.isLockedToCopy ();
 				}
 			} else {
-				menuPile = Stockpile.createPilePanelMenu (iPileContainerID);
+				menuPile = StockpileMenu.createPilePanelMenu (iPileContainerID);
 
 				if (menuPile != null) {
 					Stockpile pile = Stockpile.getStockpile (iPileContainerID);
@@ -8625,9 +8628,9 @@ public final class UIPanel {
 
 			// Creamos el menú
 			if (isCitizen) {
-				menuProfessions = ActionPriorityManager.createProfessionsMenu (iProfessionsCitizenOrGroupID);
+				menuProfessions = ProfessionsMenu.createProfessionsMenu (iProfessionsCitizenOrGroupID);
 			} else {
-				menuProfessions = ActionPriorityManager.createJobGroupPanelMenu (iProfessionsCitizenOrGroupID);
+				menuProfessions = ProfessionsMenu.createJobGroupPanelMenu (iProfessionsCitizenOrGroupID);
 			}
 
 			if (menuProfessions != null) {
