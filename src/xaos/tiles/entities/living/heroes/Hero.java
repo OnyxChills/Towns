@@ -45,6 +45,9 @@ public class Hero extends LivingEntity implements Externalizable {
 
     private static final long serialVersionUID = 3221178311971531048L;
 
+    private static final String TAVERN_ZONE = "ztavern"; //$NON-NLS-1$
+    private static final int BOUNTY_CELEBRATION_TURNS = World.TIME_MODIFIER_HOUR * 4;
+
     private CitizenData citizenData;
     private HeroData heroData;
 
@@ -219,6 +222,8 @@ public class Hero extends LivingEntity implements Externalizable {
             }
         }
 
+        checkBounties();
+
         // Primero miramos si tiene task
         if (getHeroData().getHeroTask().getTaskID() != HeroTask.TASK_NO_TASK) {
             // Tiene task
@@ -243,6 +248,8 @@ public class Hero extends LivingEntity implements Externalizable {
                 doEating();
             } else if (getHeroData().getHeroTask().getTaskID() == HeroTask.TASK_SLEEPING) {
                 doSleeping();
+            } else if (getHeroData().getHeroTask().getTaskID() == HeroTask.TASK_BOUNTY) {
+                doBounty();
             }
 
         } else {
@@ -265,6 +272,102 @@ public class Hero extends LivingEntity implements Externalizable {
         }
 
         return false;
+    }
+
+    /**
+     * Starts or resumes a bounty. A hero who eats, sleeps or picks up better
+     * gear on the way goes on with it afterwards.
+     */
+    private void checkBounties() {
+        int iTaskID = getHeroData().getHeroTask().getTaskID();
+        if (iTaskID != HeroTask.TASK_NO_TASK && iTaskID != HeroTask.TASK_IDLE && iTaskID != HeroTask.TASK_EXPLORING) {
+            return;
+        }
+
+        BountyBoard board = Game.getWorld().getBountyBoard();
+        if (board.getByHunter(getID()) != null || board.assign(this) != null) {
+            getHeroData().getHeroTask().setTaskID(HeroTask.TASK_BOUNTY);
+        }
+    }
+
+    /**
+     * Hunts the monster of the bounty, or collects the coins if it's dead
+     */
+    private void doBounty() {
+        BountyBoard board = Game.getWorld().getBountyBoard();
+        Bounty bounty = board.getByHunter(getID());
+        if (bounty == null) {
+            getHeroData().getHeroTask().setTaskID(HeroTask.TASK_NO_TASK);
+        } else if (bounty.isMonsterDead()) {
+            collectBounty(board, bounty);
+        } else {
+            huntBounty(board, bounty);
+        }
+    }
+
+    private void huntBounty(BountyBoard board, Bounty bounty) {
+        LivingEntity monster = World.getLivingEntityByID(bounty.getMonsterID());
+        boolean bBadlyWounded = (getLivingEntityData().getHealthPointsMAXCurrent() / 3) > getLivingEntityData().getHealthPoints();
+        if (monster == null || bBadlyWounded || World.getCell(monster.getCoordinates()).getAstarZoneID() != World.getCell(getCoordinates()).getAstarZoneID()) {
+            board.giveUp(this, bounty);
+            getHeroData().getHeroTask().setTaskID(HeroTask.TASK_NO_TASK);
+            return;
+        }
+
+        setDestination(monster.getCoordinates());
+        if (isWaitingForPath()) {
+            moveFriendsTo(monster.getCoordinates());
+        } else {
+            // The monster stands where the hero can't go
+            moveAtRandom(getLivingEntityData().getMovePCTCurrent(), TYPE_HERO);
+        }
+    }
+
+    private void collectBounty(BountyBoard board, Bounty bounty) {
+        Point3DShort p3dTavern = getPointInNearestTavern();
+        if (p3dTavern != null) {
+            setDestination(p3dTavern);
+            if (isWaitingForPath()) {
+                return;
+            }
+        }
+
+        // In the tavern, or there is none to go to
+        board.pay(this, bounty);
+
+        // Celebrates for a while around here
+        getHeroData().setCurrentBehaviourID(HeroBehaviour.BEHAVIOUR_ID_IDLE);
+        getHeroData().setTurnsToNextBehaviour(BOUNTY_CELEBRATION_TURNS);
+        getHeroData().getHeroTask().setTaskID(HeroTask.TASK_IDLE);
+        getHeroData().setIdleTask(HeroData.IDLE_NONE);
+        getHeroData().setIdleCounter(BOUNTY_CELEBRATION_TURNS);
+    }
+
+    /**
+     * @return null if the hero is already in a tavern, or if they can't reach any
+     */
+    private Point3DShort getPointInNearestTavern() {
+        Cell cell = World.getCell(getCoordinates());
+        Point3DShort p3dNearest = null;
+        int iMinDistance = Utils.MAX_DISTANCE;
+        for (Zone zone : Game.getWorld().getZones()) {
+            if (!zone.getIniHeader().equals(TAVERN_ZONE)) {
+                continue;
+            }
+            if (zone.getID() == cell.getZoneID()) {
+                return null;
+            }
+
+            Point3DShort p3d = Zone.getFreeSitItemAtRandom(zone, cell.getAstarZoneID());
+            if (p3d == null) {
+                p3d = Zone.getFreeCellAtRandom(zone, cell.getAstarZoneID());
+            }
+            if (p3d != null && (p3dNearest == null || Utils.getDistance(getCoordinates(), p3d) < iMinDistance)) {
+                p3dNearest = p3d;
+                iMinDistance = Utils.getDistance(getCoordinates(), p3d);
+            }
+        }
+        return p3dNearest;
     }
 
     /**

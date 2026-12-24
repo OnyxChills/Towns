@@ -18,6 +18,7 @@ public class HeroTask implements Externalizable {
     public final static int TASK_EATING = 6;
     public final static int TASK_SLEEPING = 7;
     public final static int TASK_EQUIPING = 8;
+    public final static int TASK_BOUNTY = 9; // Hunts a monster, or collects the coins for it
 
     private int taskID;
 

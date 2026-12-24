@@ -62,6 +62,17 @@ public final class Messages {
         return RESOURCE_BUNDLE.containsKey(key);
     }
 
+    /**
+     * Text with values: {0} is the first one, {1} the second, and so on
+     */
+    public static String getString(String key, Object... values) {
+        String text = getString(key);
+        for (int i = 0; i < values.length; i++) {
+            text = text.replace("{" + i + "}", String.valueOf(values[i])); //$NON-NLS-1$ //$NON-NLS-2$
+        }
+        return text;
+    }
+
     public static String getString(String key) {
         try {
             return RESOURCE_BUNDLE.getString(key);

@@ -71,6 +71,8 @@ public final class HeroMenu {
                         if (mi != null) {
                             sm.addItem(new SmartMenu(SmartMenu.TYPE_TEXT, mi.getTileName(), null, null, null, null, null, Color.GRAY));
                         }
+
+                        BountyMenu.fillHero(hero, sm);
                     }
                 }
             }

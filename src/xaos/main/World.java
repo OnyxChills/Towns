@@ -51,6 +51,7 @@ import xaos.tiles.entities.living.LivingEntityManagerItem;
 import xaos.tiles.entities.living.allies.Ally;
 import xaos.tiles.entities.living.enemies.Enemy;
 import xaos.tiles.entities.living.friendly.Friendly;
+import xaos.tiles.entities.living.heroes.BountyBoard;
 import xaos.tiles.entities.living.heroes.Hero;
 import xaos.tiles.entities.living.heroes.HeroManager;
 import xaos.tiles.entities.living.heroes.HeroTask;
@@ -122,6 +123,7 @@ public final class World implements Externalizable {
 	private int maxHeroXP = 0;
 	private ArrayList<LivingEntity> oldHeroes = new ArrayList<LivingEntity> (2);
 	private ArrayList<String> oldHeroesDied = new ArrayList<String> (2);
+	private BountyBoard bountyBoard = new BountyBoard ();
 	private CaravanData currentCaravanData;
 	private HashMap<String, Integer> enemiesKilled;
 	private ArrayList<Projectile> projectiles;
@@ -1137,6 +1139,11 @@ public final class World implements Externalizable {
 	}
 
 
+	public BountyBoard getBountyBoard () {
+		return bountyBoard;
+	}
+
+
 	public void setCoins (int coins) {
 		this.coins = coins;
 		sCoins = null;
@@ -1618,6 +1625,11 @@ public final class World implements Externalizable {
 					currentAutosaveDays = 0;
 				}
 			}
+		}
+
+		// Bounties
+		if (turn % (TIME_MODIFIER_HOUR / 4) == 0) {
+			bountyBoard.releaseLeavingHunters ();
 		}
 
 		// Eventos (se refiere a cosa, no a los events)
@@ -4443,6 +4455,12 @@ public final class World implements Externalizable {
 			globalEvents = new GlobalEventData ();
 			// gods = new ArrayList<GodData> ();
 		}
+
+		if (Game.SAVEGAME_LOADING_VERSION >= Game.SAVEGAME_V15) {
+			bountyBoard = (BountyBoard) in.readObject ();
+		} else {
+			bountyBoard = new BountyBoard ();
+		}
 	}
 
 
@@ -4482,5 +4500,8 @@ public final class World implements Externalizable {
 		out.writeObject (events);
 		out.writeObject (globalEvents);
 		// out.writeObject (gods);
+
+		// v15
+		out.writeObject (bountyBoard);
 	}
 }

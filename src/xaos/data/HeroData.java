@@ -61,6 +61,9 @@ public class HeroData implements Externalizable {
     // Friendships (living IDs)
     private ArrayList<Integer> friendships;
 
+    // Coins earned with bounties
+    private int coins;
+
     public HeroData() {
     }
 
@@ -100,6 +103,14 @@ public class HeroData implements Externalizable {
 
     public Point3DShort getStartingPoint() {
         return startingPoint;
+    }
+
+    public void setCoins(int coins) {
+        this.coins = coins;
+    }
+
+    public int getCoins() {
+        return coins;
     }
 
     public void setMinTurnsToStay(int minTurnsToStay) {
@@ -300,6 +311,10 @@ public class HeroData implements Externalizable {
         } else {
             friendships = new ArrayList<Integer>();
         }
+
+        if (Game.SAVEGAME_LOADING_VERSION >= Game.SAVEGAME_V15) {
+            coins = in.readInt();
+        }
     }
 
     public void writeExternal(ObjectOutput out) throws IOException {
@@ -316,5 +331,6 @@ public class HeroData implements Externalizable {
         out.writeInt(xp);
         out.writeObject(skills);
         out.writeObject(friendships);
+        out.writeInt(coins);
     }
 }
