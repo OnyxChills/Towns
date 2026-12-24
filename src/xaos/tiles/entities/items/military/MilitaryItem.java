@@ -5,12 +5,14 @@ import java.io.Externalizable;
 import java.io.IOException;
 import java.io.ObjectInput;
 import java.io.ObjectOutput;
+import java.util.ArrayList;
 
 import xaos.main.Game;
 import xaos.tiles.entities.items.Item;
 import xaos.tiles.entities.items.ItemManager;
 import xaos.tiles.entities.items.ItemManagerItem;
 import xaos.tiles.entities.living.LivingEntity;
+import xaos.tiles.entities.living.LivingEntityManagerItem;
 import xaos.utils.Messages;
 
 public class MilitaryItem extends Item implements Externalizable {
@@ -254,6 +256,17 @@ public class MilitaryItem extends Item implements Externalizable {
         }
 
         return color;
+    }
+
+    /**
+     * @return true if a character of that kind can wear an item with those tags
+     */
+    public static boolean isAllowed(LivingEntityManagerItem lemi, MilitaryItem item) {
+        ArrayList<String> tags = ItemManager.getItem(item.getIniHeader()).getTags();
+        if (tags == null || tags.isEmpty()) {
+            return true;
+        }
+        return lemi.getEquipAllowed() != null && lemi.getEquipAllowed().containsAll(tags);
     }
 
     /**

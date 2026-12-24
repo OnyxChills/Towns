@@ -11,6 +11,7 @@ import xaos.panels.menus.SmartMenu;
 import xaos.tiles.Cell;
 import xaos.tiles.entities.living.Citizen;
 import xaos.tiles.entities.living.heroes.Hero;
+import xaos.tiles.entities.living.heroes.Market;
 import xaos.utils.Messages;
 import xaos.zones.Zone;
 import xaos.zones.ZoneManager;
@@ -33,6 +34,9 @@ public final class ZoneMenu {
     public static void fillMenu(Cell cell, SmartMenu sm) {
         if (cell.hasZone()) {
             Zone zone = Zone.getZone(cell.getZoneID());
+            if (Market.isMarket(zone)) {
+                MarketMenu.fillMarket(zone, sm);
+            }
             if (zone != null) {
                 ZoneManagerItem zmi = ZoneManager.getItem(zone.getIniHeader());
                 if (zmi.getType() == ZoneManagerItem.TYPE_PERSONAL) {

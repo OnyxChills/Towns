@@ -123,6 +123,7 @@ public final class World implements Externalizable {
 	private int maxHeroXP = 0;
 	private ArrayList<LivingEntity> oldHeroes = new ArrayList<LivingEntity> (2);
 	private ArrayList<String> oldHeroesDied = new ArrayList<String> (2);
+	private static final String HERO_ARRIVAL_COINS = "2d10+20"; //$NON-NLS-1$
 	private BountyBoard bountyBoard = new BountyBoard ();
 	private CaravanData currentCaravanData;
 	private HashMap<String, Integer> enemiesKilled;
@@ -2339,6 +2340,7 @@ public final class World implements Externalizable {
 						Hero hero = (Hero) addNewLiving (lemi.getIniHeader (), LivingEntity.TYPE_HERO, true, p3dArrival.x, p3dArrival.y, p3dArrival.z, true);
 						if (hero != null) {
 							hero.getHeroData ().setStartingPoint (Point3DShort.getPoolInstance (p3dArrival));
+							hero.getHeroData ().setCoins (Utils.launchDice (HERO_ARRIVAL_COINS));
 
 							GameEvents.message (MessageType.HEROES, hero.getCitizenData ().getFullName () + Messages.getString ("World.15"), ColorGL.GREEN, p3dArrival, hero.getID ()); //$NON-NLS-1$
 							if (iZoneID != -1) {
