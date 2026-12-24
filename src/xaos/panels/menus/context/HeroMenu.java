@@ -73,6 +73,7 @@ public final class HeroMenu {
                         }
 
                         BountyMenu.fillHero(hero, sm);
+                        MarketMenu.fillHero(hero, sm);
                     }
                 }
             }

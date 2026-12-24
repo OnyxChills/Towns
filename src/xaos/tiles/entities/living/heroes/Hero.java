@@ -222,7 +222,7 @@ public class Hero extends LivingEntity implements Externalizable {
             }
         }
 
-        checkBounties();
+        checkBountiesAndMarket();
 
         // Primero miramos si tiene task
         if (getHeroData().getHeroTask().getTaskID() != HeroTask.TASK_NO_TASK) {
@@ -250,6 +250,8 @@ public class Hero extends LivingEntity implements Externalizable {
                 doSleeping();
             } else if (getHeroData().getHeroTask().getTaskID() == HeroTask.TASK_BOUNTY) {
                 doBounty();
+            } else if (getHeroData().getHeroTask().getTaskID() == HeroTask.TASK_SHOPPING) {
+                doShopping();
             }
 
         } else {
@@ -276,16 +278,21 @@ public class Hero extends LivingEntity implements Externalizable {
 
     /**
      * Starts or resumes a bounty. A hero who eats, sleeps or picks up better
-     * gear on the way goes on with it afterwards.
+     * gear on the way goes on with it afterwards. Between bounties, the hero
+     * buys better gear first.
      */
-    private void checkBounties() {
+    private void checkBountiesAndMarket() {
         int iTaskID = getHeroData().getHeroTask().getTaskID();
         if (iTaskID != HeroTask.TASK_NO_TASK && iTaskID != HeroTask.TASK_IDLE && iTaskID != HeroTask.TASK_EXPLORING) {
             return;
         }
 
         BountyBoard board = Game.getWorld().getBountyBoard();
-        if (board.getByHunter(getID()) != null || board.assign(this) != null) {
+        if (board.getByHunter(getID()) != null) {
+            getHeroData().getHeroTask().setTaskID(HeroTask.TASK_BOUNTY);
+        } else if (Market.getPurchase(this) != null) {
+            getHeroData().getHeroTask().setTaskID(HeroTask.TASK_SHOPPING);
+        } else if (board.assign(this) != null) {
             getHeroData().getHeroTask().setTaskID(HeroTask.TASK_BOUNTY);
         }
     }
@@ -378,52 +385,18 @@ public class Hero extends LivingEntity implements Externalizable {
         // Primero miramos que no estemos ya encima
         Cell cell = World.getCell(getCoordinates());
         boolean bEquipped = false;
-        if (cell.hasItem()) {
+        // What the market sells is not free, except for the heroes who steal
+        boolean bForSale = Market.isMarket(cell) && getLivingEntityData().getMoral() > 50;
+        if (cell.hasItem() && !bForSale) {
             Item item = cell.getItem();
             if (item != null) {
                 ItemManagerItem imi = ItemManager.getItem(item.getIniHeader());
                 if (imi.isMilitaryItem()) {
                     if (MilitaryItem.isBetterItem(this, (MilitaryItem) item)) {
-                        // Miramos si el item tiene tags
-                        boolean bTagsOK = true;
-                        if (imi.getTags() != null && imi.getTags().size() > 0) {
-                            // El item tiene tags
-
-                            LivingEntityManagerItem lemi = LivingEntityManager.getItem(getIniHeader());
-                            if (lemi.getEquipAllowed() != null && lemi.getEquipAllowed().size() > 0) {
-                                // El personaje tiene tags
-
-                                for (int i = 0; i < imi.getTags().size(); i++) {
-                                    if (!lemi.getEquipAllowed().contains(imi.getTags().get(i))) {
-                                        bTagsOK = false;
-                                        break;
-                                    }
-                                }
-                            } else {
-                                bTagsOK = false;
-                            }
-                        }
-
-                        if (bTagsOK) {
+                        if (MilitaryItem.isAllowed(LivingEntityManager.getItem(getIniHeader()), (MilitaryItem) item)) {
                             bEquipped = true;
 
-                            // Nos quitamos el item equipado
-                            Item oldItem = unequip(imi.getLocation(), LivingEntity.TYPE_HERO);
-
-                            // Borramos el de la celda
-                            item.delete();
-
-                            // Lo equipamos
-                            equip((MilitaryItem) item);
-
-                            // Dejamos en la celda el antiguo item (si tenía)
-                            if (oldItem != null) {
-                                oldItem.init(getX(), getY(), getZ());
-                                ItemManagerItem oldImi = ItemManager.getItem(oldItem.getIniHeader());
-                                oldItem.setOperative(oldImi.isAlwaysOperative());
-                                oldItem.setLocked(oldImi.isLocked());
-                            }
-                            cell.setEntity(oldItem);
+                            swapGear((MilitaryItem) item, cell);
                         }
                     }
                 }
@@ -441,6 +414,99 @@ public class Hero extends LivingEntity implements Externalizable {
         } else {
             getHeroData().getHeroTask().setTaskID(HeroTask.TASK_NO_TASK);
         }
+    }
+
+    /**
+     * Puts on an item that lies on the floor, and leaves the old one there
+     */
+    private void swapGear(MilitaryItem item, Cell cell) {
+        // Nos quitamos el item equipado
+        Item oldItem = unequip(ItemManager.getItem(item.getIniHeader()).getLocation(), LivingEntity.TYPE_HERO);
+
+        // Borramos el de la celda
+        item.delete();
+
+        // Lo equipamos
+        equip(item);
+
+        // Dejamos en la celda el antiguo item (si tenía)
+        if (oldItem != null) {
+            oldItem.init(getX(), getY(), getZ());
+            ItemManagerItem oldImi = ItemManager.getItem(oldItem.getIniHeader());
+            oldItem.setOperative(oldImi.isAlwaysOperative());
+            oldItem.setLocked(oldImi.isLocked());
+        }
+        cell.setEntity(oldItem);
+    }
+
+    /**
+     * Goes to the market for the best improvement that the hero can pay
+     */
+    private void doShopping() {
+        Market.Goods goods = Market.getPurchase(this);
+        if (goods == null) {
+            getHeroData().getHeroTask().setTaskID(HeroTask.TASK_NO_TASK);
+        } else if (goods.getPlace().equals(getCoordinates())) {
+            buy(goods);
+        } else {
+            setDestination(goods.getPlace());
+            if (!isWaitingForPath()) {
+                moveAtRandom(getLivingEntityData().getMovePCTCurrent(), TYPE_HERO);
+            }
+        }
+    }
+
+    /**
+     * Pays the town and puts the item on. The old one stays in the market, so
+     * the town can sell it again.
+     */
+    private void buy(Market.Goods goods) {
+        MilitaryItem item = goods.getItem();
+        payTown(goods.getPrice());
+        GameEvents.message(MessageType.HEROES, Messages.getString("Market.Buys", getCitizenData().getFullName(), item.getTileName(), goods.getPrice()), ColorGL.GREEN, getCoordinates(), getID()); //$NON-NLS-1$
+
+        if (goods.getContainer() == null) {
+            swapGear(item, World.getCell(getCoordinates()));
+            return;
+        }
+
+        goods.getContainer().removeItem(item.getID());
+        MilitaryItem oldItem = unequip(ItemManager.getItem(item.getIniHeader()).getLocation(), LivingEntity.TYPE_HERO);
+        equip(item);
+        if (oldItem != null) {
+            leaveInMarket(oldItem, goods.getContainer());
+        }
+    }
+
+    private void leaveInMarket(MilitaryItem item, Container container) {
+        if (container.itemAllowed(item)) {
+            container.addItem(item);
+            return;
+        }
+
+        ItemManagerItem imi = ItemManager.getItem(item.getIniHeader());
+        Point3DShort p3dDrop = searchDropCell(imi, getX(), getY(), getZ());
+        if (p3dDrop != null) {
+            item.init(p3dDrop.x, p3dDrop.y, p3dDrop.z);
+            item.setOperative(imi.isAlwaysOperative());
+            item.setLocked(imi.isLocked());
+            World.getCell(p3dDrop).setEntity(item);
+        }
+    }
+
+    /**
+     * Nobody goes hungry: a hero who can't pay the meal eats for free
+     */
+    private void payMeal(Item food) {
+        int iPrice = Market.getMealPrice(ItemManager.getItem(food.getIniHeader()));
+        if (getHeroData().getCoins() >= iPrice) {
+            payTown(iPrice);
+        }
+    }
+
+    private void payTown(int iCoins) {
+        getHeroData().setCoins(getHeroData().getCoins() - iCoins);
+        Game.getWorld().setCoins(Game.getWorld().getCoins() + iCoins);
     }
 
     /**
@@ -546,12 +612,14 @@ public class Hero extends LivingEntity implements Externalizable {
                                 if (item != null) {
                                     getCitizenData().getCarryingData().setCarrying(item);
                                     getCitizenData().setHungryEating(0);
+                                    payMeal(item);
                                 }
                             } else {
 								// Algo ha pasado, en la casilla no hay nada que nos sirva (no debería pasar, quizá están moviendo un container)
                                 // De momento pasamos y cuando vuelva a entrar buscará comida otra vez
                             }
                         } else {
+                            payMeal((Item) cell.getEntity());
                             getCitizenData().getCarryingData().setCarrying((Item) cell.getEntity());
                             cell.getEntity().delete();
                             getCitizenData().setHungryEating(0);

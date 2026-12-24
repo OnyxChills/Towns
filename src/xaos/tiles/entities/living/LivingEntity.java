@@ -45,6 +45,7 @@ import xaos.tiles.entities.living.enemies.Enemy;
 import xaos.tiles.entities.living.heroes.Hero;
 import xaos.tiles.entities.living.heroes.HeroManager;
 import xaos.tiles.entities.living.heroes.HeroTask;
+import xaos.tiles.entities.living.heroes.Market;
 import xaos.tiles.entities.living.projectiles.Projectile;
 import xaos.tiles.terrain.Terrain;
 import xaos.utils.AStarNodo;
@@ -1653,29 +1654,9 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 			Item item = cell.getItem ();
 
 			if (item != null && item instanceof MilitaryItem && MilitaryItem.isBetterItem (this, (MilitaryItem) item)) {
-				// Miramos si el item tiene tags
-				ItemManagerItem imi = ItemManager.getItem (item.getIniHeader ());
-				boolean bTagsOK = true;
-				if (imi.getTags () != null && imi.getTags ().size () > 0) {
-					// El item tiene tags
-
-					if (lemi.getEquipAllowed () != null && lemi.getEquipAllowed ().size () > 0) {
-						// El personaje tiene tags
-
-						for (int i = 0; i < imi.getTags ().size (); i++) {
-							if (!lemi.getEquipAllowed ().contains (imi.getTags ().get (i))) {
-								bTagsOK = false;
-								break;
-							}
-						}
-					} else {
-						bTagsOK = false;
-					}
-				}
-
-				if (bTagsOK) {
+				if (MilitaryItem.isAllowed (lemi, (MilitaryItem) item)) {
 					boolean bItemOK = false;
-					if (!cell.hasStockPile ()) {
+					if (!cell.hasStockPile () && !Market.isMarket (cell)) {
 						bItemOK = true;
 					} else if (getLivingEntityData ().getMoral () <= 50 && !citizenAround) {
 						bItemOK = true;
@@ -2802,7 +2783,7 @@ public abstract class LivingEntity extends Entity implements Externalizable {
 	}
 
 
-	private static Point3DShort searchDropCell (ItemManagerItem imi, short x, short y, short z) {
+	protected static Point3DShort searchDropCell (ItemManagerItem imi, short x, short y, short z) {
 		if (Item.isCellAvailableForItem (imi, x, y, z, false, true)) {
 			return Point3DShort.getPoolInstance (x, y, z);
 		} else {
